@@ -16,6 +16,7 @@ describe("Gemini grounded chatbot", () => {
     const prompt = buildGeneralPrompt("ボールの表面はなぜけば立っていますか？");
     expect(prompt).toContain("自然で親しみのある「です・ます」調");
     expect(prompt).toContain("全角の「！」を1〜2箇所");
+    expect(prompt).toContain("完成した回答だけを返してください");
     expect(prompt).toContain("Fortyloveの会費・参加条件・日程・個人情報・運営判断は答えず");
   });
 
@@ -39,14 +40,25 @@ describe("Gemini grounded chatbot", () => {
     await expect(generateGroundedAnswer("質問", records, { config: { apiKey: "key" }, fetcher })).resolves.toBe("初心者も参加できます。");
   });
 
-  it("生成された依頼の文末から「ね」を外し、感嘆符は残す", async () => {
-    const result = "初心者も参加できます！ アプリから予約してくださいね！\n気軽にご参加くださいね";
+  it.each([
+    ["初心者も参加できますよ！", "初心者も参加できます！"],
+    ["集合は10時ですよ。", "集合は10時です。"],
+    ["受付は現地ですよね？", "受付は現地ですか？"],
+    ["アプリから予約してくださいね！\n気軽にご参加くださいね", "アプリから予約してください！\n気軽にご参加ください"],
+    ["案内には「参加できますよ」とあります。", "案内には「参加できますよ」とあります。"],
+    [
+      "新歓は5月下旬までを予定しています！\nただし、募集人数に達した場合は期間内でも受付を終了することがあるので、気になっている方はぜひお早めにご参加くださいね、ではなく、お早めにご参加ください！",
+      "新歓は5月下旬までを予定しています！\nただし、募集人数に達した場合は期間内でも受付を終了することがあるので、気になっている方はぜひお早めにご参加ください！",
+    ],
+    ["初心者も参加できますよ、じゃなく、初心者も参加できます！", "初心者も参加できます！"],
+    ["期限は5月下旬ではなく、定員に達し次第締め切ります。", "期限は5月下旬ではなく、定員に達し次第締め切ります。"],
+  ])("生成された回答の語尾と言い直しを整える %s", async (result, expected) => {
     const fetcher = vi.fn().mockResolvedValue(Response.json({
       candidates: [{ content: { parts: [{ text: result }] } }],
     }));
     await expect(generateGroundedAnswer("参加方法を教えて", records, {
       config: { apiKey: "key" }, fetcher,
-    })).resolves.toBe("初心者も参加できます！ アプリから予約してください！\n気軽にご参加ください");
+    })).resolves.toBe(expected);
   });
 
   it("APIの失敗を機密情報を含まない診断に変換する", async () => {
