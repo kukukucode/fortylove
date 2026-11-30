@@ -127,13 +127,11 @@ test("FAQの持ち手ドラッグ・横スワイプは削除や保存を即実�
     await page.mouse.up();
   }
   await expect(cards.first()).not.toHaveAttribute("data-faq-id", firstId!);
-  const confirmation = page.waitForEvent("dialog").then(async (dialog) => {
-    const message = dialog.message();
-    await dialog.dismiss();
-    return message;
-  });
   await cards.first().getByRole("button", { name: "削除", exact: true }).click();
-  expect(await confirmation).toBe("削除してよいですか？");
+  const confirmation = page.getByRole("dialog", { name: "操作の確認" });
+  await expect(confirmation.getByText("削除してよいですか？", { exact: true })).toBeVisible();
+  await confirmation.getByRole("button", { name: "キャンセル" }).click();
+  await expect(confirmation).toBeHidden();
   expect(mutations).toBe(0);
 });
 
