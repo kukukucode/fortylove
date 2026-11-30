@@ -28,13 +28,13 @@ test("実DB: 会員ログイン→予約→キャンセルとDB状態を確認",
   const card = page.locator(".event-gallery-card").filter({ hasText: "Quality Reservation Event" });
   await card.click();
   const detail = page.getByRole("dialog", { name: /Quality Reservation Event/ });
-  page.once("dialog", (dialog) => dialog.accept());
   await detail.getByRole("button", { name: "予約する", exact: true }).click();
+  await page.getByRole("dialog", { name: "操作の確認" }).getByRole("button", { name: "予約を確定" }).click();
   await expect(detail.getByRole("button", { name: "予約済み", exact: true })).toBeVisible();
   const reserved = await assertDb(qualityDb.from("reservations").select("status").eq("user_id", memberId).eq("event_id", eventId).single());
   expect(reserved.data?.status).toBe("reserved");
-  page.once("dialog", (dialog) => dialog.accept());
   await detail.getByRole("button", { name: "予約済み", exact: true }).click();
+  await page.getByRole("dialog", { name: "操作の確認" }).getByRole("button", { name: "予約を取り消す" }).click();
   await expect(detail.getByRole("button", { name: "予約する", exact: true })).toBeVisible();
   const cancelled = await assertDb(qualityDb.from("reservations").select("status").eq("user_id", memberId).eq("event_id", eventId).single());
   expect(cancelled.data?.status).toBe("cancelled");
@@ -68,7 +68,8 @@ test("実DB: adminはイベントを作成・削除できるが通知設定へ�
   await form.getByRole("button", { name: "予定を作成" }).click();
   const created = page.locator(".admin-event").filter({ hasText: "Quality Created Event" });
   await expect(created).toBeVisible();
-  page.once("dialog", (dialog) => dialog.accept()); await created.getByRole("button", { name: "削除", exact: true }).click();
+  await created.getByRole("button", { name: "削除", exact: true }).click();
+  await page.getByRole("dialog", { name: "操作の確認" }).getByRole("button", { name: "削除", exact: true }).click();
   await expect(created).toHaveCount(0);
   await page.goto("/admin/settings"); await expect(page).toHaveURL(/\/admin$/);
 });
@@ -158,11 +159,13 @@ test("実DB: 有効なMarkdownを保存名のまま削除し、両方の参照�
     await page.goto("/admin/chatbot");
     const card = page.locator(".knowledge-source-card").filter({ hasText: sourceName.trim() });
     const remove = card.getByRole("button", { name: "削除", exact: true });
-    page.once("dialog", (dialog) => dialog.dismiss());
+    const confirmation = page.getByRole("dialog", { name: "操作の確認" });
     await remove.click();
+    await expect(confirmation.getByRole("button", { name: "キャンセル" })).toBeFocused();
+    await confirmation.getByRole("button", { name: "キャンセル" }).click();
     await expect(card).toBeVisible();
-    page.once("dialog", (dialog) => dialog.accept());
     await remove.click();
+    await confirmation.getByRole("button", { name: "削除", exact: true }).click();
     await expect(page.getByText("Markdownと回答データを削除しました。")).toBeVisible();
     await expect(card).toHaveCount(0);
     const [documents, chunks, settings] = await Promise.all([

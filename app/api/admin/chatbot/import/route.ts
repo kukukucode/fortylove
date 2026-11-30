@@ -20,6 +20,7 @@ export async function POST(request: Request) {
     );
   }
   const { files, form } = payload;
+  const replacing = form.get("replace") === "1";
   let rawReviews: unknown;
   try {
     rawReviews = JSON.parse(String(form.get("reviews") ?? "null"));
@@ -32,13 +33,15 @@ export async function POST(request: Request) {
         name: z.string().max(255),
         hash: z.string().regex(/^[0-9a-f]{64}$/),
         expectedVersion: z.number().int().min(0),
+        documentId: z.uuid().optional(),
       }),
     )
     .max(10)
     .safeParse(rawReviews);
   if (
     !reviews.success ||
-    files.some((file) => !reviews.data.some((review) => review.name === file.name))
+    files.some((file) => !reviews.data.some((review) => review.name === file.name)) ||
+    (replacing && (files.length !== 1 || reviews.data.length !== 1 || !reviews.data[0].documentId))
   )
     return NextResponse.json({ error: "先に変更内容を確認してください。" }, { status: 400 });
   const encoder = new TextEncoder();
@@ -80,6 +83,23 @@ export async function POST(request: Request) {
               }),
           );
           if (!connected) break;
+          if (replacing) {
+            const { data: current, error } = await client
+              .from("chatbot_documents")
+              .select("id,active_version")
+              .eq("source_name", file.name)
+              .maybeSingle();
+            if (error) throw new Error("現在の版を確認できませんでした。時間をおいて再試行してください。");
+            if (current?.id !== review.documentId || current?.active_version !== review.expectedVersion) {
+              report({
+                name: file.name,
+                state: "エラー",
+                error: "更新先が変更されたため反映できませんでした。ファイルを選び直し、現在の版との差分をご確認ください。",
+                retryable: false,
+              });
+              continue;
+            }
+          }
           report({ name: file.name, state: "アップロード中" });
           const { error } = await client.rpc("publish_chatbot_document", {
             p_actor: session.id,

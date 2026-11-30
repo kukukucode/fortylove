@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Upload } from "lucide-react";
-import { validateMarkdownFiles } from "@/lib/markdown-knowledge";
+import { Upload, X } from "lucide-react";
+import { MARKDOWN_MAX_RECORDS, validateMarkdownFiles } from "@/lib/markdown-knowledge";
 
 type Review = {
   hash: string;
   expectedVersion: number;
+  documentId: string | null;
   legacy: boolean;
   changes: {
     added: string[];
@@ -17,41 +18,109 @@ type Review = {
     reordered: boolean;
   };
 };
-type Entry = { file: File; count: number; state: string; error?: string; review?: Review };
-export function MarkdownImporter() {
+type Entry = { file: File; count: number; state: string; error?: string; review?: Review; retryable?: boolean };
+
+export function MarkdownSourceUpdate({ source }: { source: string }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [ready, setReady] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setReady(true), []);
+  useEffect(() => {
+    if (open && !dialog.current?.open) dialog.current?.showModal();
+  }, [open]);
+
+  return (
+    <>
+      <button
+        type="button"
+        className="markdown-update-button"
+        aria-label={`${source}を更新`}
+        aria-haspopup="dialog"
+        disabled={!ready}
+        onClick={() => setOpen(true)}
+      >
+        更新
+      </button>
+      <dialog
+        ref={dialog}
+        className="markdown-update-dialog"
+        aria-label="Markdownを更新"
+        onClose={() => setOpen(false)}
+        onCancel={(event) => { if (busy) event.preventDefault(); }}
+      >
+        <button
+          type="button"
+          className="markdown-update-close"
+          aria-label="閉じる"
+          disabled={busy}
+          onClick={() => dialog.current?.close()}
+        >
+          <X aria-hidden="true" />
+        </button>
+        {open && <MarkdownImporter targetSource={source} onBusyChange={setBusy} />}
+      </dialog>
+    </>
+  );
+}
+
+export function MarkdownImporter({
+  targetSource,
+  onBusyChange,
+}: {
+  targetSource?: string;
+  onBusyChange?: (busy: boolean) => void;
+}) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [approved, setApproved] = useState(false);
   const revision = useRef(0);
   const router = useRouter();
   useEffect(() => setReady(true), []);
+  const pending = entries.filter(
+    (entry) => entry.review && entry.state !== "完了" && entry.retryable !== false &&
+      entry.count > 0 && entry.count <= MARKDOWN_MAX_RECORDS,
+  );
+  const retrying = pending.some((entry) => entry.state === "エラー");
+
+  function setProcessing(processing: boolean) {
+    setBusy(processing);
+    onBusyChange?.(processing);
+  }
+
+  function formForFiles(files: File[]) {
+    const form = new FormData();
+    files.forEach((file) => form.append("files", file, targetSource ?? file.name));
+    if (targetSource) form.append("replace", "1");
+    return form;
+  }
+
   async function select(files: File[]) {
+    if (!files.length || busy) return;
     const token = ++revision.current;
-    setApproved(false);
-    const invalid = validateMarkdownFiles(files);
+    const invalid = targetSource && files.length !== 1
+      ? "更新に使うMarkdownを1つ選んでください。"
+      : validateMarkdownFiles(files);
     setError(invalid ?? "");
     if (invalid) {
       setEntries([]);
       return;
     }
-    setBusy(true);
+    setProcessing(true);
     setEntries(files.map((file) => ({ file, count: 0, state: "解析中" })));
     try {
-      const form = new FormData();
-      files.forEach((file) => form.append("files", file));
       const response = await fetch("/api/admin/chatbot/import/preview", {
         method: "POST",
-        body: form,
+        body: formForFiles(files),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "解析できませんでした。");
       if (revision.current === token)
         setEntries(
           files.map((file) => {
-            const item = result.entries.find((entry: { name: string }) => entry.name === file.name);
+            const item = result.entries.find((entry: { name: string }) => entry.name === (targetSource ?? file.name));
             return {
               file,
               count: item?.count ?? 0,
@@ -67,26 +136,23 @@ export function MarkdownImporter() {
         setEntries([]);
       }
     } finally {
-      if (revision.current === token) setBusy(false);
+      if (revision.current === token) setProcessing(false);
     }
   }
   async function upload() {
-    if (busy || !approved) return;
-    setBusy(true);
+    if (busy || !pending.length) return;
+    setProcessing(true);
     setError("");
-    const pending = entries.filter(
-      (entry) => entry.state !== "完了" && entry.count > 0 && entry.count <= 1000,
-    );
     try {
-      const form = new FormData();
-      pending.forEach(({ file }) => form.append("files", file));
+      const form = formForFiles(pending.map(({ file }) => file));
       form.append(
         "reviews",
         JSON.stringify(
           pending.map((entry) => ({
-            name: entry.file.name,
+            name: targetSource ?? entry.file.name,
             hash: entry.review?.hash,
             expectedVersion: entry.review?.expectedVersion,
+            documentId: targetSource ? entry.review?.documentId : undefined,
           })),
         ),
       );
@@ -111,15 +177,17 @@ export function MarkdownImporter() {
             state: string;
             count?: number;
             error?: string;
+            retryable?: boolean;
           };
           setEntries((current) =>
             current.map((entry) =>
-              entry.file.name === update.name
+              (targetSource ?? entry.file.name) === update.name
                 ? {
                     ...entry,
                     state: update.state,
                     count: update.count ?? entry.count,
                     error: update.error,
+                    retryable: update.retryable,
                   }
                 : entry,
             ),
@@ -140,16 +208,21 @@ export function MarkdownImporter() {
             : entry,
         ),
       );
-      setBusy(false);
+      setProcessing(false);
       router.refresh();
     }
   }
   return (
     <section className="import-panel" aria-busy={busy}>
-      <h2>Markdownを読み込む</h2>
-      <p>
-        最大10ファイル・合計1MB。1ファイル1,000件まで。同名ファイルは成功したときだけ差し替えます。
-      </p>
+      <h2>{targetSource ? "Markdownを更新" : "Markdownを読み込む"}</h2>
+      {targetSource ? (
+        <p className="markdown-update-target">
+          <strong>{targetSource}</strong>
+          <span>更新する .md ファイルを1つ選んでください。手元のファイル名が違っても、保存済みの名前と参照設定を引き継ぎます。</span>
+        </p>
+      ) : (
+        <p>最大10ファイル・合計1MB。1ファイル1,000件まで。同名ファイルは成功したときだけ差し替えます。</p>
+      )}
       <label
         className={`import-drop ${dragging ? "dragging" : ""}`}
         onDragOver={(event) => {
@@ -164,11 +237,11 @@ export function MarkdownImporter() {
         }}
       >
         <Upload />
-        <span>ファイルを選択、またはここへドロップ</span>
+        <span>{targetSource ? "更新ファイルを選択、またはここへドロップ" : "ファイルを選択、またはここへドロップ"}</span>
         <input
           className="sr-only"
           type="file"
-          multiple
+          multiple={!targetSource}
           accept=".md"
           disabled={busy || !ready}
           onChange={(event) => {
@@ -186,7 +259,7 @@ export function MarkdownImporter() {
             </span>
             {entry.error && <p role="alert">{entry.error}</p>}
             {entry.review && (
-              <details>
+              <details open={entries.length === 1 ? true : undefined}>
                 <summary>
                   変更内容：追加{entry.review.changes.addedCount}行・削除
                   {entry.review.changes.removedCount}行
@@ -216,7 +289,7 @@ export function MarkdownImporter() {
           </li>
         ))}
       </ul>
-      {!!entries.length && (
+      {entries.length > 1 && (
         <p>
           {entries.length}ファイル / 合計
           {entries.reduce((sum, e) => sum + e.count, 0).toLocaleString()}件
@@ -227,31 +300,24 @@ export function MarkdownImporter() {
           {error}
         </p>
       )}
-      {!!entries.some((entry) => entry.review) && (
-        <label>
-          <input
-            type="checkbox"
-            checked={approved}
-            disabled={busy}
-            onChange={(event) => setApproved(event.target.checked)}
-          />
-          変更内容を確認し、この内容を回答に反映します
-        </label>
+      {targetSource && entries.some((entry) => entry.state === "完了") && (
+        <p role="status" className="success-message">「{targetSource}」を更新しました。</p>
       )}
-      <button
-        type="button"
-        className="primary"
-        disabled={
-          busy ||
-          !approved ||
-          !entries.some((e) => e.review && e.state !== "完了" && e.count > 0 && e.count <= 1000)
-        }
-        onClick={upload}
-      >
-        {busy ? "処理中…" : "アップロード・再試行"}
-      </button>
+      {pending.length > 0 && (
+        <button
+          type="button"
+          className="primary"
+          disabled={busy}
+          onClick={upload}
+        >
+          {busy ? "処理中…" : retrying ? "反映を再試行" : "確認して反映"}
+        </button>
+      )}
       <small>
-        検索用データの作成に外部AIサービスを利用します。失敗したファイルは修正・再試行できます。
+        検索用データの作成に外部AIサービスを利用します。
+        {targetSource
+          ? "更新に失敗した場合は、現在の版が維持されます。"
+          : "失敗したファイルは修正・再試行できます。"}
       </small>
     </section>
   );

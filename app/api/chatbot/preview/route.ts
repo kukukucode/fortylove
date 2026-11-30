@@ -10,6 +10,7 @@ import {
   knowledgeCitation,
   mergeKnowledgeCandidates,
   decideKnowledgeResponse,
+  formatChatbotRecruitmentWording,
   isEventQuestion,
   type ChatbotKnowledge,
 } from "@/lib/chatbot";
@@ -48,14 +49,14 @@ function choiceResponse(records: ChatbotKnowledge[], generalTicket?: string) {
     choices: choices.map((record, index) => ({
       id: record.id,
       label: String(index + 1),
-      title: record.title,
+      title: formatChatbotRecruitmentWording(record.title),
     })),
   });
 }
 
 function knowledgeResponse(record: ChatbotKnowledge) {
   return NextResponse.json({
-    answer: record.content,
+    answer: formatChatbotRecruitmentWording(record.content),
     source: knowledgeSource(record),
     citations: [knowledgeCitation(record)],
     kind: "knowledge",
@@ -253,7 +254,7 @@ export async function POST(request: Request) {
       : null;
     if (synthesized) {
       return NextResponse.json({
-        answer: synthesized,
+        answer: formatChatbotRecruitmentWording(synthesized),
         source: decision.records.map(knowledgeSource).join("、"),
         citations: decision.records.map(knowledgeCitation),
         kind: "gemini",

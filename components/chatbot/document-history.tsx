@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { ConfirmationDialog } from "@/components/confirmation-dialog";
 
 type Version = {
   id: string;
@@ -17,6 +18,7 @@ export function DocumentHistory({ source }: { source: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [hasMore, setHasMore] = useState(false);
+  const [restoreTarget, setRestoreTarget] = useState<Version | null>(null);
   const router = useRouter();
   async function load(offset = 0) {
     setBusy(true);
@@ -38,8 +40,7 @@ export function DocumentHistory({ source }: { source: string }) {
     }
   }
   async function restore(version: Version) {
-    if (busy || !window.confirm(`「${source}」のv${version.version}を新しい版として復元しますか？`))
-      return;
+    if (busy) return;
     setBusy(true);
     setError("");
     try {
@@ -60,7 +61,7 @@ export function DocumentHistory({ source }: { source: string }) {
   }
   return (
     <div className="document-history" aria-busy={busy}>
-      <button type="button" disabled={busy} onClick={() => void load()}>
+      <button type="button" className="secondary" disabled={busy} onClick={() => void load()}>
         原本・版履歴を確認
       </button>
       {error && <p role="alert">{error}</p>}
@@ -76,13 +77,14 @@ export function DocumentHistory({ source }: { source: string }) {
                 {version.version === activeVersion ? "（使用中）" : ""} ·{" "}
                 {new Date(version.created_at).toLocaleString("ja-JP")}
               </span>
-              <a href={`/api/admin/chatbot/documents?version=${version.id}`} download>
+              <a className="secondary" href={`/api/admin/chatbot/documents?version=${version.id}`} download>
                 原本をダウンロード
               </a>
               <button
                 type="button"
+                className="secondary"
                 disabled={busy || version.version === activeVersion}
-                onClick={() => void restore(version)}
+                onClick={() => setRestoreTarget(version)}
               >
                 この版を復元
               </button>
@@ -91,9 +93,17 @@ export function DocumentHistory({ source }: { source: string }) {
         </ul>
       )}
       {hasMore && (
-        <button type="button" disabled={busy} onClick={() => void load(versions.length)}>
+        <button type="button" className="secondary" disabled={busy} onClick={() => void load(versions.length)}>
           以前の版を表示
         </button>
+      )}
+      {restoreTarget && (
+        <ConfirmationDialog
+          message={`「${source}」のv${restoreTarget.version}を新しい版として復元しますか？`}
+          confirmLabel="復元する"
+          onClose={() => setRestoreTarget(null)}
+          onConfirm={() => void restore(restoreTarget)}
+        />
       )}
     </div>
   );

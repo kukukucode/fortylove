@@ -127,13 +127,11 @@ test("FAQの持ち手ドラッグ・横スワイプは削除や保存を即実�
     await page.mouse.up();
   }
   await expect(cards.first()).not.toHaveAttribute("data-faq-id", firstId!);
-  const confirmation = page.waitForEvent("dialog").then(async (dialog) => {
-    const message = dialog.message();
-    await dialog.dismiss();
-    return message;
-  });
   await cards.first().getByRole("button", { name: "削除", exact: true }).click();
-  expect(await confirmation).toBe("削除してよいですか？");
+  const confirmation = page.getByRole("dialog", { name: "操作の確認" });
+  await expect(confirmation.getByText("削除してよいですか？", { exact: true })).toBeVisible();
+  await confirmation.getByRole("button", { name: "キャンセル" }).click();
+  await expect(confirmation).toBeHidden();
   expect(mutations).toBe(0);
 });
 
@@ -309,12 +307,14 @@ test("取り込み前に1001件超過を表示し送信しない", async ({ page
     buffer: Buffer.from(content),
   });
   await expect(page.getByText(/1000件の上限を超えています/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "アップロード・再試行" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "確認して反映" })).toHaveCount(0);
 });
 
 test("Markdownは変更確認後だけ反映し、サーバー失敗時は旧データ維持を表示する", async ({ page }) => {
-  await page.route("**/api/admin/chatbot/import", (route) =>
-    route.fulfill({
+  let publishes = 0;
+  await page.route("**/api/admin/chatbot/import", (route) => {
+    publishes++;
+    return route.fulfill({
       contentType: "application/x-ndjson",
       body:
         JSON.stringify({
@@ -322,26 +322,67 @@ test("Markdownは変更確認後だけ反映し、サーバー失敗時は旧デ
           state: "エラー",
           error: "保存できませんでした。旧データは維持されています。",
         }) + "\n",
-    }),
-  );
+    });
+  });
   await page.goto("/admin/chatbot");
   await expect(page.locator(".import-drop input")).toBeEnabled();
+  const publish = page.getByRole("button", { name: "確認して反映" });
+  await expect(publish).toHaveCount(0);
   await page.locator(".import-drop input").setInputFiles({
     name: "review.md",
     mimeType: "text/markdown",
     buffer: Buffer.from("## 会費の案内\n3000円です。"),
   });
-  const approve = page.getByRole("checkbox", {
-    name: "変更内容を確認し、この内容を回答に反映します",
-  });
-  await expect(approve).toBeVisible();
-  const publish = page.getByRole("button", { name: "アップロード・再試行" });
-  await expect(publish).toBeDisabled();
-  await page.getByText(/変更内容：追加/).click();
   await expect(page.getByText(/＋ 3000円です/)).toBeVisible();
-  await approve.check();
+  expect(publishes).toBe(0);
   await publish.click();
   await expect(page.getByText("保存できませんでした。旧データは維持されています。")).toBeVisible();
+  await expect(page.getByRole("button", { name: "反映を再試行" })).toBeVisible();
+  expect(publishes).toBe(1);
+});
+
+test("既存Markdownの更新では手元の名前が違っても同じ参照元を差し替える", async ({ page }) => {
+  let submitted: string | null = null;
+  await page.route("**/api/admin/chatbot/import", async (route) => {
+    submitted = route.request().postData();
+    await route.fulfill({
+      contentType: "application/x-ndjson",
+      body: JSON.stringify({ name: "member.md", state: "完了", count: 1 }) + "\n",
+    });
+  });
+  await page.goto("/admin/chatbot");
+  const source = page.locator(".knowledge-source-card").filter({ hasText: "member.md" });
+  const history = source.getByRole("button", { name: "原本・版履歴を確認" });
+  await expect(history).toBeVisible();
+  const sourceBounds = await source.boundingBox();
+  const historyBounds = await history.boundingBox();
+  expect(historyBounds!.x + historyBounds!.width).toBeLessThanOrEqual(sourceBounds!.x + sourceBounds!.width);
+  const update = source.getByRole("button", { name: "member.mdを更新" });
+  await update.click();
+  const dialog = page.getByRole("dialog", { name: "Markdownを更新" });
+  await expect(dialog.getByText("member.md", { exact: true })).toBeVisible();
+  const input = dialog.locator("input[type=file]");
+  await expect(input).toBeEnabled();
+  await input.setInputFiles({
+    name: "revision.md",
+    mimeType: "text/markdown",
+    buffer: Buffer.from("## 会費の案内\n3500円です。"),
+  });
+  await expect(dialog.getByText("revision.md", { exact: true })).toBeVisible();
+  await expect(dialog.getByText(/現在の版：3 → 新しい版：4/)).toBeVisible();
+  await expect(dialog.getByText(/− 3000円です/)).toBeVisible();
+  await expect(dialog.getByText(/＋ 3500円です/)).toBeVisible();
+  const publish = dialog.getByRole("button", { name: "確認して反映" });
+  await expect(publish).toBeEnabled();
+  expect(submitted).toBeNull();
+  await publish.click();
+  await expect(dialog.getByRole("status")).toHaveText("「member.md」を更新しました。");
+  expect(submitted).toContain('filename="member.md"');
+  expect(submitted).toContain('"expectedVersion":3');
+  expect(submitted).toContain('"documentId":"10000000-0000-4000-8000-000000000020"');
+  await dialog.getByRole("button", { name: "閉じる", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(update).toBeFocused();
 });
 
 test("会話の続きは同じ対象の質問だけを送信する", async ({ page }) => {

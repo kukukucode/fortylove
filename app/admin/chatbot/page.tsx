@@ -1,5 +1,5 @@
 import { FormFeedback } from "@/components/form-feedback";
-import { MarkdownImporter } from "@/components/markdown-importer";
+import { MarkdownImporter, MarkdownSourceUpdate } from "@/components/markdown-importer";
 import { DocumentHistory } from "@/components/chatbot/document-history";
 import { DeleteChatbotSourceForm } from "@/components/chatbot/delete-source-form";
 import { AccessSwitch } from "@/components/access-switch";
@@ -260,13 +260,16 @@ export default async function ChatbotAdmin({
               <span>
                 <strong>{source.name}</strong>
                 <small>
-                  {source.ready ? "利用可能" : "検索データ未作成・同名ファイルを再取り込み"} ·{" "}
+                  {source.ready ? "利用可能" : "検索データ未作成・「更新」から再取り込み"} ·{" "}
                   {source.count}件の回答 ・ 最終反映 {formatDate(source.updatedAt)}
                 </small>
               </span>
             </div>
-            <DeleteChatbotSourceForm source={source.name} />
-            <DocumentHistory source={source.name} />
+            <div className="knowledge-source-actions">
+              <MarkdownSourceUpdate source={source.name} />
+              <DeleteChatbotSourceForm source={source.name} />
+            </div>
+            <DocumentHistory key={source.updatedAt} source={source.name} />
           </article>
         ))}
         {!sources.length && (

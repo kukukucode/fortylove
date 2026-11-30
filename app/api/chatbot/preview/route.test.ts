@@ -80,7 +80,7 @@ const combinedQuestionCandidates = [
 ];
 
 it("スコアが近い異なる資料をGeminiでまとめて返す", async () => {
-  const answer = "入会金は5000円で、練習は週に2回です。";
+  const answer = "入会金は5000円で、体験練習は週に2回です。";
   mocks.read.mockResolvedValue(combinedQuestionCandidates);
   mocks.generate.mockResolvedValue(answer);
   const result = await POST(request({ message: combinedQuestion }));
@@ -89,8 +89,19 @@ it("スコアが近い異なる資料をGeminiでまとめて返す", async () =
     audience: "member",
   });
   const data = await result.json();
-  expect(data).toMatchObject({ kind: "gemini", answer });
+  expect(data).toMatchObject({ kind: "gemini", answer: "入会金は5000円で、新歓練習は週に2回です。" });
   expect(data.choices).toBeUndefined();
+});
+it("体験練習で検索しても基本回答は新歓練習と表記する", async () => {
+  mocks.read.mockResolvedValue([{
+    ...candidateBase, id: "practice", title: "体験練習",
+    content: "体験練習の予約はアプリから。新歓の体験練習は無料です。", keywords: ["体験練習"],
+  }]);
+  const result = await POST(request({ message: "体験練習" }));
+  expect(mocks.read).toHaveBeenCalledWith(["member.md"], "体験練習", undefined, undefined);
+  expect(await result.json()).toMatchObject({
+    kind: "knowledge", answer: "新歓練習の予約はアプリから。新歓練習は無料です。",
+  });
 });
 it("Geminiの回答を採用できなければ選択肢を返す", async () => {
   mocks.read.mockResolvedValue(combinedQuestionCandidates);
@@ -247,8 +258,10 @@ it.each(["member", "super_admin"])("一般回答のGemini診断は最高管理�
   expect(data.answer.includes(diagnostic)).toBe(role === "super_admin");
 });
 it("イベント質問は資料や生成処理に流さない", async () => {
-  mocks.events.mockResolvedValue("予定は登録されていません。");
-  await POST(request({ message: "次の練習はいつ" }));
+  const eventAnswer = "次の予定は「初心者向け体験練習」です。";
+  mocks.events.mockResolvedValue(eventAnswer);
+  const result = await POST(request({ message: "次の練習はいつ" }));
+  expect(await result.json()).toMatchObject({ answer: eventAnswer, kind: "event" });
   expect(mocks.read).not.toHaveBeenCalled();
   expect(mocks.generate).not.toHaveBeenCalled();
 });

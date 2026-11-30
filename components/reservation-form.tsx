@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ReservationResult } from "@/app/server-actions/member-actions";
+import { ConfirmationDialog } from "./confirmation-dialog";
 
 const errorMessage = (error: ReservationResult["error"]) =>
   error === "full"
@@ -23,18 +24,18 @@ export function ReservationForm({
   full: boolean;
 }) {
   const router = useRouter();
+  const [ready, setReady] = useState(false);
   const [pending, setPending] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [isBooked, setIsBooked] = useState(booked);
   const [error, setError] = useState<ReservationResult["error"]>();
+  useEffect(() => setReady(true), []);
   useEffect(() => setIsBooked(booked), [booked]);
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function requestConfirmation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (
-      !window.confirm(
-        isBooked ? `「${title}」の予約をキャンセルしますか？` : `「${title}」に参加予約しますか？`,
-      )
-    )
-      return;
+    if (!pending && (isBooked || !full)) setConfirming(true);
+  }
+  async function submit() {
     setError(undefined);
     setPending(true);
     try {
@@ -56,13 +57,14 @@ export function ReservationForm({
     }
   }
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={requestConfirmation}>
       <input type="hidden" name="event_id" value={eventId} />
       <button
         type="submit"
         className={isBooked ? "booked" : "reserve"}
-        disabled={pending || (!isBooked && full)}
+        disabled={!ready || pending || (!isBooked && full)}
         aria-busy={pending}
+        aria-haspopup="dialog"
       >
         {pending ? "処理中…" : isBooked ? "予約済み" : full ? "満員" : "予約する"}
       </button>
@@ -70,6 +72,15 @@ export function ReservationForm({
         <small className="form-error" role="alert">
           {errorMessage(error)}
         </small>
+      )}
+      {confirming && (
+        <ConfirmationDialog
+          message={isBooked ? `「${title}」の予約をキャンセルしますか？` : `「${title}」に参加予約しますか？`}
+          confirmLabel={isBooked ? "予約を取り消す" : "予約を確定"}
+          danger={isBooked}
+          onClose={() => setConfirming(false)}
+          onConfirm={() => void submit()}
+        />
       )}
     </form>
   );

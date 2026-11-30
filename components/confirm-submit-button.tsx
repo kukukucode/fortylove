@@ -1,7 +1,8 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
-import type { MouseEvent, ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { ConfirmationDialog } from "./confirmation-dialog";
 
 export function ConfirmSubmitButton({
   message,
@@ -15,19 +16,40 @@ export function ConfirmSubmitButton({
   children: ReactNode;
 }) {
   const { pending } = useFormStatus();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [ready, setReady] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  useEffect(() => setReady(true), []);
   function confirmSubmission(event: MouseEvent<HTMLButtonElement>) {
-    if (!window.confirm(message)) event.preventDefault();
+    event.preventDefault();
+    setConfirming(true);
   }
 
   return (
-    <button
-      type="submit"
-      className={className}
-      disabled={disabled || pending}
-      aria-busy={pending}
-      onClick={confirmSubmission}
-    >
-      {pending ? "処理中…" : children}
-    </button>
+    <>
+      <button
+        ref={trigger}
+        type="submit"
+        className={className}
+        disabled={!ready || disabled || pending}
+        aria-busy={pending}
+        aria-haspopup="dialog"
+        onClick={confirmSubmission}
+      >
+        {pending ? "処理中…" : children}
+      </button>
+      {confirming && (
+        <ConfirmationDialog
+          message={message}
+          confirmLabel={typeof children === "string" ? children : "確定する"}
+          danger={className?.split(/\s+/).includes("danger")}
+          onClose={() => setConfirming(false)}
+          onConfirm={() => {
+            const submitter = trigger.current;
+            if (submitter && !submitter.disabled) submitter.form?.requestSubmit(submitter);
+          }}
+        />
+      )}
+    </>
   );
 }

@@ -19,11 +19,12 @@ test("会員がログインして対象イベントを予約・キャンセル�
   await eventCard.click();
   const detail = page.getByRole("dialog", { name: new RegExp(eventTitle!) });
   await expect(detail).toBeVisible();
-  page.once("dialog", (dialog) => dialog.accept());
+  const confirmation = page.getByRole("dialog", { name: "操作の確認" });
   await detail.getByRole("button", { name: "予約する" }).click();
+  await confirmation.getByRole("button", { name: "予約を確定" }).click();
   await expect(detail.getByRole("button", { name: "予約済み" })).toBeVisible();
 
-  page.once("dialog", (dialog) => dialog.accept());
   await detail.getByRole("button", { name: "予約済み" }).click();
+  await confirmation.getByRole("button", { name: "予約を取り消す" }).click();
   await expect(detail.getByRole("button", { name: "予約する" })).toBeVisible();
 });

@@ -28,6 +28,10 @@ createServer(async (req,res) => {
   else if(url.pathname.endsWith('/faq_categories'))data=[{id:'category',name:'参加について',sort_order:0}];
   else if(url.pathname.endsWith('/rpc/reorder_faqs')) { const {p_ids}=JSON.parse(body); faqs.sort((a,b)=>p_ids.indexOf(a.id)-p_ids.indexOf(b.id)); data=null; }
   else if(url.pathname.endsWith('/rpc/chatbot_source_inventory'))data=[{source_name:'member.md',record_count:1000,embedded_count:1000,updated_at:'2026-09-06T00:00:00Z'}];
+  else if(url.pathname.endsWith('/chatbot_documents') && url.searchParams.get('source_name') === 'eq.member.md')
+    data=[{id:'10000000-0000-4000-8000-000000000020',active_version:3}];
+  else if(url.pathname.endsWith('/chatbot_document_versions') && url.searchParams.get('document_id') === 'eq.10000000-0000-4000-8000-000000000020')
+    data={markdown:'## 会費の案内\n3000円です。'};
   if(req.headers.prefer?.includes('count=exact'))res.setHeader('content-range',`0-0/${Array.isArray(data)?data.length:1}`);
   res.end(JSON.stringify(data));
 }).listen(54329,'127.0.0.1');
