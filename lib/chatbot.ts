@@ -36,6 +36,10 @@ export function normalizeChatText(value: string) {
     .replace(/[\s\p{P}\p{S}]/gu, "");
 }
 
+export function formatChatbotRecruitmentWording(text: string) {
+  return text.replace(/(?:新歓の?[\t \u3000]*)?体験練習/g, "新歓練習");
+}
+
 function bigrams(value: string) {
   const normalized = normalizeChatText(value);
   if (normalized.length < 2) return new Set(normalized ? [normalized] : []);
