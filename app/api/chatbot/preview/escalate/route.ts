@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth";
 import { sendChatbotEscalationEmail } from "@/lib/chatbot-escalation-email";
 import { db } from "@/lib/db";
 import { canUseChatbot, type ChatbotRole } from "@/lib/chatbot-access";
+import { chatbotRefusal, isRestrictedChatbotQuestion } from "@/lib/chatbot-question-policy";
 import { checkChatbotRateLimit } from "@/lib/server/chatbot-rate-limit";
 import { isSameOriginRequest } from "@/lib/server/request-origin";
 
@@ -21,6 +22,8 @@ export async function POST(request: Request) {
   if (!input.success) return NextResponse.json({ error: "質問内容を確認してください。" }, { status: 400 });
   const { data: settings } = await client.from("app_settings").select("chatbot_admin_enabled,chatbot_member_enabled,chatbot_escalation_email").eq("id", 1).maybeSingle();
   if (!canUseChatbot(user.role as ChatbotRole, settings)) return NextResponse.json({ error: "チャットBotの利用は許可されていません。" }, { status: 403 });
+  if (isRestrictedChatbotQuestion(input.data.question))
+    return NextResponse.json({ error: chatbotRefusal }, { status: 400 });
 
   const storedQuestion = `【チャットBot】${input.data.question}`.slice(0, 500);
   const duplicateSince = new Date(Date.now() - 5 * 60_000).toISOString();

@@ -251,7 +251,11 @@ export function isEventQuestion(question: string) {
   const asksRecruitingPeriod = ["いつまで", "募集期間", "受付期間", "新歓期間"].some((word) =>
     normalized.includes(normalizeChatText(word)),
   );
-  if (asksRecruitingPeriod) return false;
+  const asksEventProcedure =
+    /キャンセル(?!され|にな)|取り消|遅刻|雨天|雨(?:で|の場合|が降|$)|荒天|台風|中止|予約なし|当日予約|予約(?:の?方法|できな|取れな)|満員(?:の|だっ|なら|でも)/.test(
+      normalized,
+    );
+  if (asksRecruitingPeriod || asksEventProcedure) return false;
   const hasSubject = eventSubjectWords.some((word) => normalized.includes(normalizeChatText(word)));
   const hasDetail =
     eventDetailWords.some((word) => normalized.includes(normalizeChatText(word))) ||
