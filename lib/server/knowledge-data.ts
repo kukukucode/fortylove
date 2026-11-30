@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import type { ChatbotKnowledge } from "@/lib/chatbot";
+import { venueEquipmentCategory } from "@/lib/chatbot-question-policy";
 
 const migrationProbeIntervalMs = 60_000;
 let checkIndexedSearchAfter = 0;
@@ -25,6 +26,25 @@ export async function readKnowledge(
   }
   const { data, error } = await client.rpc("search_chatbot_knowledge", parameters);
   return requireCandidates(data, error, sourceNames);
+}
+
+export async function readVenueEquipment(sourceNames: string[]): Promise<ChatbotKnowledge[]> {
+  if (!sourceNames.length) return [];
+  // Apply the same publication and audience filters as the search RPC. Venue aliases
+  // are compared explicitly, so a relevant venue cannot fall below a ranking cutoff.
+  const { data, error } = await db()
+    .from("chatbot_knowledge")
+    .select("id,title,content,category,keywords,priority,is_active,source_name,source_section,document_id,source_version")
+    .eq("category", venueEquipmentCategory)
+    .eq("source_type", "markdown")
+    .eq("is_active", true)
+    .in("source_name", sourceNames);
+  return requireCandidates(
+    data?.filter((record) => record.category === venueEquipmentCategory)
+      .map((record) => ({ ...record, source_kind: "markdown" })),
+    error,
+    sourceNames,
+  );
 }
 
 function requireCandidates(data: unknown, error: unknown, sourceNames: string[]): ChatbotKnowledge[] {

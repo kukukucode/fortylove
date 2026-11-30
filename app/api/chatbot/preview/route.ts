@@ -15,8 +15,15 @@ import {
 } from "@/lib/chatbot";
 import { generateGroundedAnswer } from "@/lib/gemini-chatbot";
 import { matchChatbotTopics, normalizeChatbotLookupText } from "@/lib/chatbot-keywords";
+import {
+  chatbotRefusal,
+  isRestrictedChatbotQuestion,
+  isVenueEquipmentQuestion,
+  matchVenueEquipment,
+  venueEquipmentCategory,
+} from "@/lib/chatbot-question-policy";
 
-import { readKnowledge } from "@/lib/server/knowledge-data";
+import { readKnowledge, readVenueEquipment } from "@/lib/server/knowledge-data";
 import { answerEvents } from "@/lib/server/chatbot-events";
 import { embedTexts } from "@/lib/embeddings";
 import { issueGeneralTicket, verifyGeneralTicket } from "@/lib/server/general-answer-ticket";
@@ -46,6 +53,22 @@ function choiceResponse(records: ChatbotKnowledge[], generalTicket?: string) {
   });
 }
 
+function knowledgeResponse(record: ChatbotKnowledge) {
+  return NextResponse.json({
+    answer: record.content,
+    source: knowledgeSource(record),
+    citations: [knowledgeCitation(record)],
+    kind: "knowledge",
+  });
+}
+
+function knowledgeUnavailable() {
+  return NextResponse.json(
+    { error: "回答資料を確認できませんでした。時間をおいてお試しください。" },
+    { status: 503 },
+  );
+}
+
 export async function POST(request: Request) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "ログインが必要です。" }, { status: 401 });
@@ -66,6 +89,11 @@ export async function POST(request: Request) {
     .maybeSingle();
   if (!canUseChatbot(role, settings))
     return NextResponse.json({ error: "チャットBotの利用は許可されていません。" }, { status: 403 });
+  const { message, choiceId, generalTicket: requestedGeneralTicket } = input.data;
+  if (isRestrictedChatbotQuestion(message))
+    return NextResponse.json({ answer: chatbotRefusal, kind: "refused" });
+  const equipmentQuestion = isVenueEquipmentQuestion(message);
+  const history = input.data.history?.filter((item) => !isRestrictedChatbotQuestion(item)) ?? [];
   const audience =
     role === "super_admin"
       ? (input.data.audience ?? "member")
@@ -74,9 +102,10 @@ export async function POST(request: Request) {
         : "member";
   const sourceNames = chatbotSourcesForAudience(audience, settings);
   if (
-    input.data.generalTicket &&
-    (!allowsGeneralAnswer(input.data.message) ||
-      !verifyGeneralTicket(input.data.generalTicket, session.id, audience, input.data.message))
+    requestedGeneralTicket &&
+    (equipmentQuestion ||
+      !allowsGeneralAnswer(message) ||
+      !verifyGeneralTicket(requestedGeneralTicket, session.id, audience, message))
   ) {
     return NextResponse.json(
       { error: "この質問の一般回答は利用できません。もう一度質問してください。" },
@@ -111,7 +140,7 @@ export async function POST(request: Request) {
       );
   }
 
-  if (input.data.generalTicket) {
+  if (requestedGeneralTicket) {
     const budget = await checkChatbotRateLimit(client, "generation");
     if (budget !== "allowed") {
       return NextResponse.json(
@@ -120,7 +149,7 @@ export async function POST(request: Request) {
       );
     }
     let diagnostic: string | undefined;
-    const answer = await generateGroundedAnswer(input.data.message, [], {
+    const answer = await generateGroundedAnswer(message, [], {
       general: true,
       audience,
       ...(role === "super_admin"
@@ -137,10 +166,36 @@ export async function POST(request: Request) {
       offerEscalation: !answer,
     });
   }
-  const question = input.data.choiceId
-    ? input.data.message
-    : contextualizeQuestion(input.data.message, input.data.history);
-  if (!input.data.choiceId && isEventQuestion(question)) {
+  const lastQuestion = history.at(-1);
+  const possibleVenueFollowup = lastQuestion && isVenueEquipmentQuestion(lastQuestion) && message.length <= 30;
+  if (!choiceId && (equipmentQuestion || possibleVenueFollowup)) {
+    let venues: ChatbotKnowledge[];
+    try {
+      venues = matchVenueEquipment(await readVenueEquipment(sourceNames), message, !equipmentQuestion);
+    } catch {
+      return knowledgeUnavailable();
+    }
+    if (venues.length === 1) return knowledgeResponse(venues[0]);
+    if (venues.length > 1) {
+      const names = [...new Set(venues.map((venue) => venue.title))];
+      return NextResponse.json({
+        answer: names.length > 1
+          ? `どの会場について知りたいですか？ ${names.join("、")}の中から会場名を教えてください！`
+          : "この会場の設備情報を確認できませんでした。公式InstagramのDMへお問い合わせください。",
+        kind: "venue-clarification",
+      });
+    }
+    if (equipmentQuestion || /(?:公園|コート|庭球場|センター)[？?。]*$/.test(message)) {
+      return NextResponse.json({
+        answer: "会場名を教えてください！ アプリのイベント詳細に記載されている名前で確認できます。会場名が合っていても案内が出ない場合は、公式InstagramのDMへお問い合わせください。",
+        kind: "venue-clarification",
+      });
+    }
+  }
+  const question = choiceId
+    ? message
+    : contextualizeQuestion(message, history.filter((item) => !isVenueEquipmentQuestion(item)));
+  if (!choiceId && isEventQuestion(question)) {
     try {
       return NextResponse.json({ answer: await answerEvents(question), kind: "event" });
     } catch {
@@ -151,31 +206,25 @@ export async function POST(request: Request) {
     }
   }
   let knowledge: ChatbotKnowledge[];
-  const searchQuestion = input.data.choiceId ? question : normalizeChatbotLookupText(question);
+  const searchQuestion = choiceId ? question : normalizeChatbotLookupText(question);
   try {
-    knowledge = await readKnowledge(sourceNames, searchQuestion, undefined, input.data.choiceId);
+    knowledge = await readKnowledge(sourceNames, searchQuestion, undefined, choiceId);
   } catch {
-    return NextResponse.json(
-      { error: "回答資料を確認できませんでした。時間をおいてお試しください。" },
-      { status: 503 },
-    );
+    return knowledgeUnavailable();
   }
 
-  if (input.data.choiceId) {
-    const selected = knowledge.find((record) => record.id === input.data.choiceId);
+  if (choiceId) {
+    const selected = knowledge.find((record) => record.id === choiceId && record.category !== venueEquipmentCategory);
     if (!selected)
       return NextResponse.json(
         { error: "選択肢を確認できませんでした。もう一度質問してください。" },
         { status: 400 },
       );
-    return NextResponse.json({
-      answer: selected.content,
-      source: knowledgeSource(selected),
-      citations: [knowledgeCitation(selected)],
-      kind: "knowledge",
-    });
+    return knowledgeResponse(selected);
   }
 
+  // Venue records are only evidence after an explicit venue match.
+  knowledge = knowledge.filter((record) => record.category !== venueEquipmentCategory);
   let decision = decideKnowledgeResponse(question, knowledge);
   if (decision.kind !== "direct" && await checkChatbotRateLimit(client, "embedding") === "allowed") {
     try {
@@ -186,18 +235,16 @@ export async function POST(request: Request) {
         requestTimeoutMs: 4_000,
       });
       const candidates = await readKnowledge(sourceNames, searchQuestion, vector);
-      decision = decideKnowledgeResponse(question, mergeKnowledgeCandidates(knowledge, candidates));
+      decision = decideKnowledgeResponse(
+        question,
+        mergeKnowledgeCandidates(knowledge, candidates.filter((record) => record.category !== venueEquipmentCategory)),
+      );
     } catch {
       /* Keyword retrieval remains available when the embedding service is unavailable. */
     }
   }
   if (decision.kind === "direct") {
-    return NextResponse.json({
-      answer: decision.record.content,
-      source: knowledgeSource(decision.record),
-      citations: [knowledgeCitation(decision.record)],
-      kind: "knowledge",
-    });
+    return knowledgeResponse(decision.record);
   }
   let choices: ChatbotKnowledge[] = [];
   if (decision.kind === "synthesize") {
@@ -217,10 +264,9 @@ export async function POST(request: Request) {
     }
   }
 
-  const originalQuestion = input.data.message;
   const generalTicket =
-    allowsGeneralAnswer(originalQuestion) && allowsGeneralAnswer(question)
-      ? issueGeneralTicket(session.id, audience, originalQuestion)
+    allowsGeneralAnswer(message) && allowsGeneralAnswer(question)
+      ? issueGeneralTicket(session.id, audience, message)
       : undefined;
   if (choices.length) return choiceResponse(choices, generalTicket);
 
