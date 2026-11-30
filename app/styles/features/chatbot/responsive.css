@@ -53,6 +53,10 @@
   .knowledge-source-card {
     align-items: stretch;
     flex-direction: column;
+    flex-wrap: nowrap;
+  }
+  .knowledge-source-card > .document-history {
+    flex-basis: auto;
   }
   .knowledge-source-card .danger {
     width: 100%;

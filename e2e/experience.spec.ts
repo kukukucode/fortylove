@@ -353,7 +353,13 @@ test("既存Markdownの更新では手元の名前が違っても同じ参照元
     });
   });
   await page.goto("/admin/chatbot");
-  const update = page.getByRole("button", { name: "member.mdを更新" });
+  const source = page.locator(".knowledge-source-card").filter({ hasText: "member.md" });
+  const history = source.getByRole("button", { name: "原本・版履歴を確認" });
+  await expect(history).toBeVisible();
+  const sourceBounds = await source.boundingBox();
+  const historyBounds = await history.boundingBox();
+  expect(historyBounds!.x + historyBounds!.width).toBeLessThanOrEqual(sourceBounds!.x + sourceBounds!.width);
+  const update = source.getByRole("button", { name: "member.mdを更新" });
   await update.click();
   const dialog = page.getByRole("dialog", { name: "Markdownを更新" });
   await expect(dialog.getByText("member.md", { exact: true })).toBeVisible();

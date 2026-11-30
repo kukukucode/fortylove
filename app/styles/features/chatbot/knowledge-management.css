@@ -215,7 +215,7 @@
   min-width: 0;
   gap: 4px;
 }
-.knowledge-source-card strong {
+.knowledge-source-card > div > span > strong {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
