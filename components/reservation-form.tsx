@@ -24,10 +24,12 @@ export function ReservationForm({
   full: boolean;
 }) {
   const router = useRouter();
+  const [ready, setReady] = useState(false);
   const [pending, setPending] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [isBooked, setIsBooked] = useState(booked);
   const [error, setError] = useState<ReservationResult["error"]>();
+  useEffect(() => setReady(true), []);
   useEffect(() => setIsBooked(booked), [booked]);
   function requestConfirmation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -60,7 +62,7 @@ export function ReservationForm({
       <button
         type="submit"
         className={isBooked ? "booked" : "reserve"}
-        disabled={pending || (!isBooked && full)}
+        disabled={!ready || pending || (!isBooked && full)}
         aria-busy={pending}
         aria-haspopup="dialog"
       >

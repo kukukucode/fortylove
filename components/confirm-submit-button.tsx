@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
-import { useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { ConfirmationDialog } from "./confirmation-dialog";
 
 export function ConfirmSubmitButton({
@@ -17,7 +17,9 @@ export function ConfirmSubmitButton({
 }) {
   const { pending } = useFormStatus();
   const trigger = useRef<HTMLButtonElement>(null);
+  const [ready, setReady] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  useEffect(() => setReady(true), []);
   function confirmSubmission(event: MouseEvent<HTMLButtonElement>) {
     event.preventDefault();
     setConfirming(true);
@@ -29,7 +31,7 @@ export function ConfirmSubmitButton({
         ref={trigger}
         type="submit"
         className={className}
-        disabled={disabled || pending}
+        disabled={!ready || disabled || pending}
         aria-busy={pending}
         aria-haspopup="dialog"
         onClick={confirmSubmission}

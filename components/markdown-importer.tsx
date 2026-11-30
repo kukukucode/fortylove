@@ -22,8 +22,13 @@ type Entry = { file: File; count: number; state: string; error?: string; review?
 
 export function MarkdownSourceUpdate({ source }: { source: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  useEffect(() => setReady(true), []);
+  useEffect(() => {
+    if (open && !dialog.current?.open) dialog.current?.showModal();
+  }, [open]);
 
   return (
     <>
@@ -32,10 +37,8 @@ export function MarkdownSourceUpdate({ source }: { source: string }) {
         className="markdown-update-button"
         aria-label={`${source}を更新`}
         aria-haspopup="dialog"
-        onClick={() => {
-          setOpen(true);
-          dialog.current?.showModal();
-        }}
+        disabled={!ready}
+        onClick={() => setOpen(true)}
       >
         更新
       </button>
