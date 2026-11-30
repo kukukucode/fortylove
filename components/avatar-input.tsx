@@ -6,11 +6,14 @@ const MAX_SIDE = 512;
 
 export function AvatarInput() {
   const [status, setStatus] = useState("選択した画像は正方形にトリミング・圧縮されます");
+  const [fileName, setFileName] = useState("");
 
   return (
-    <label className="full">
+    <label className="full file-choice">
       プロフィール画像（任意）
+      <span className="secondary file-choice-trigger">{fileName ? "画像を選び直す" : "画像を選ぶ"}</span>
       <input
+        className="sr-only"
         name="avatar"
         type="file"
         accept="image/jpeg,image/png,image/webp,image/gif"
@@ -18,6 +21,7 @@ export function AvatarInput() {
           const input = event.currentTarget;
           const file = input.files?.[0];
           if (!file) return;
+          setFileName(file.name);
           setStatus("画像を圧縮しています…");
 
           try {
@@ -61,7 +65,7 @@ export function AvatarInput() {
           }
         }}
       />
-      <small>{status}</small>
+      <small aria-live="polite">{fileName && `${fileName} · `}{status}</small>
     </label>
   );
 }

@@ -82,19 +82,25 @@ export function EventDocumentUploadInput({ optional = false }: { optional?: bool
   }
 
   return (
-    <label className="full">
+    <label className="full file-choice">
       関連資料（PDF・{optional ? "任意・" : ""}
       {EVENT_DOCUMENT_MAX_LABEL}まで）
+      <span className="secondary file-choice-trigger">
+        {uploadState === "uploading" ? "アップロード中…" : uploadedName ? "PDFを選び直す" : "PDFを選ぶ"}
+      </span>
       <input
         ref={inputRef}
+        className="sr-only"
         type="file"
         accept="application/pdf,.pdf"
+        disabled={uploadState === "uploading"}
         onChange={(event) => void upload(event.target.files?.[0])}
       />
       <input type="hidden" name="document_upload_state" value={uploadState} />
       <input type="hidden" name="document_path" value={uploadedPath} />
       <input type="hidden" name="document_name" value={uploadedName} />
       <small aria-live="polite">
+        {uploadedName && `${uploadedName} · `}
         {message || "ファイルはSupabaseへ直接、安全にアップロードされます。"}
       </small>
     </label>

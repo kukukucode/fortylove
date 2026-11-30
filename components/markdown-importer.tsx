@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Upload } from "lucide-react";
-import { validateMarkdownFiles } from "@/lib/markdown-knowledge";
+import { Upload, X } from "lucide-react";
+import { MARKDOWN_MAX_RECORDS, validateMarkdownFiles } from "@/lib/markdown-knowledge";
 
 type Review = {
   hash: string;
@@ -45,10 +45,16 @@ export function MarkdownSourceUpdate({ source }: { source: string }) {
         onClose={() => setOpen(false)}
         onCancel={(event) => { if (busy) event.preventDefault(); }}
       >
-        {open && <MarkdownImporter targetSource={source} onBusyChange={setBusy} />}
-        <button type="button" className="markdown-update-button" disabled={busy} onClick={() => dialog.current?.close()}>
-          閉じる
+        <button
+          type="button"
+          className="markdown-update-close"
+          aria-label="閉じる"
+          disabled={busy}
+          onClick={() => dialog.current?.close()}
+        >
+          <X aria-hidden="true" />
         </button>
+        {open && <MarkdownImporter targetSource={source} onBusyChange={setBusy} />}
       </dialog>
     </>
   );
@@ -66,10 +72,13 @@ export function MarkdownImporter({
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [approved, setApproved] = useState(false);
   const revision = useRef(0);
   const router = useRouter();
   useEffect(() => setReady(true), []);
+  const pending = entries.filter(
+    (entry) => entry.review && entry.state !== "完了" && entry.count > 0 && entry.count <= MARKDOWN_MAX_RECORDS,
+  );
+  const retrying = pending.some((entry) => entry.state === "エラー");
 
   function setProcessing(processing: boolean) {
     setBusy(processing);
@@ -86,7 +95,6 @@ export function MarkdownImporter({
   async function select(files: File[]) {
     if (!files.length || busy) return;
     const token = ++revision.current;
-    setApproved(false);
     const invalid = targetSource && files.length !== 1
       ? "更新に使うMarkdownを1つ選んでください。"
       : validateMarkdownFiles(files);
@@ -127,12 +135,9 @@ export function MarkdownImporter({
     }
   }
   async function upload() {
-    if (busy || !approved) return;
+    if (busy || !pending.length) return;
     setProcessing(true);
     setError("");
-    const pending = entries.filter(
-      (entry) => entry.review && entry.state !== "完了" && entry.count > 0 && entry.count <= 1000,
-    );
     try {
       const form = formForFiles(pending.map(({ file }) => file));
       form.append(
@@ -247,7 +252,7 @@ export function MarkdownImporter({
             </span>
             {entry.error && <p role="alert">{entry.error}</p>}
             {entry.review && (
-              <details open={targetSource ? true : undefined}>
+              <details open={entries.length === 1 ? true : undefined}>
                 <summary>
                   変更内容：追加{entry.review.changes.addedCount}行・削除
                   {entry.review.changes.removedCount}行
@@ -277,7 +282,7 @@ export function MarkdownImporter({
           </li>
         ))}
       </ul>
-      {!!entries.length && (
+      {entries.length > 1 && (
         <p>
           {entries.length}ファイル / 合計
           {entries.reduce((sum, e) => sum + e.count, 0).toLocaleString()}件
@@ -291,29 +296,16 @@ export function MarkdownImporter({
       {targetSource && entries.some((entry) => entry.state === "完了") && (
         <p role="status" className="success-message">「{targetSource}」を更新しました。</p>
       )}
-      {entries.some((entry) => entry.review && entry.state !== "完了") && (
-        <label>
-          <input
-            type="checkbox"
-            checked={approved}
-            disabled={busy}
-            onChange={(event) => setApproved(event.target.checked)}
-          />
-          変更内容を確認し、この内容を回答に反映します
-        </label>
+      {pending.length > 0 && (
+        <button
+          type="button"
+          className="primary"
+          disabled={busy}
+          onClick={upload}
+        >
+          {busy ? "処理中…" : retrying ? "反映を再試行" : "確認して反映"}
+        </button>
       )}
-      <button
-        type="button"
-        className="primary"
-        disabled={
-          busy ||
-          !approved ||
-          !entries.some((e) => e.review && e.state !== "完了" && e.count > 0 && e.count <= 1000)
-        }
-        onClick={upload}
-      >
-        {busy ? "処理中…" : targetSource ? "新しい版を反映" : "アップロード・再試行"}
-      </button>
       <small>
         検索用データの作成に外部AIサービスを利用します。
         {targetSource

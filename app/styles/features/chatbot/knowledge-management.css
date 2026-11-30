@@ -255,6 +255,7 @@
   cursor: default;
 }
 .markdown-update-dialog {
+  position: fixed;
   width: min(42rem, calc(100% - 24px));
   max-height: calc(100dvh - 24px);
   padding: clamp(12px, 3vw, 22px);
@@ -268,10 +269,39 @@
   background: rgb(24 33 49 / 45%);
 }
 .markdown-update-dialog .import-panel {
-  margin: 0 0 12px;
+  margin: 0;
   padding: 0;
   border: 0;
   box-shadow: none;
+}
+.markdown-update-dialog h2 {
+  padding-inline-end: 40px;
+}
+.markdown-update-close {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.markdown-update-close:hover {
+  background: var(--line);
+}
+.markdown-update-close:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.markdown-update-close svg {
+  width: 20px;
+  height: 20px;
 }
 .markdown-update-target {
   display: grid;
