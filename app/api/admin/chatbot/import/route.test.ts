@@ -3,13 +3,17 @@ import { createHash } from "node:crypto";
 const mocks = vi.hoisted(() => ({
   session: vi.fn(),
   single: vi.fn(),
+  maybeSingle: vi.fn(),
   rpc: vi.fn(),
   embed: vi.fn(),
 }));
 vi.mock("@/lib/auth", () => ({ getSession: mocks.session }));
 vi.mock("@/lib/db", () => ({
   db: () => ({
-    from: () => ({ select: () => ({ eq: () => ({ single: mocks.single }) }) }),
+    from: () => ({ select: () => ({ eq: () => ({
+      single: mocks.single,
+      maybeSingle: mocks.maybeSingle,
+    }) }) }),
     rpc: mocks.rpc,
   }),
 }));
@@ -22,12 +26,18 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.session.mockResolvedValue({ id: "owner" });
   mocks.single.mockResolvedValue({ data: { role: "super_admin" } });
+  mocks.maybeSingle.mockResolvedValue({ data: null });
   mocks.rpc.mockResolvedValue({ data: 1, error: null });
   mocks.embed.mockImplementation(async (texts: string[]) => texts.map(() => Array(768).fill(0.1)));
 });
-async function request(files: File[], origin = "http://localhost") {
+async function request(
+  files: File[],
+  origin = "http://localhost",
+  replacement?: { documentId: string; expectedVersion: number },
+) {
   const body = new FormData();
   files.forEach((file) => body.append("files", file));
+  if (replacement) body.append("replace", "1");
   body.append(
     "reviews",
     JSON.stringify(
@@ -38,6 +48,7 @@ async function request(files: File[], origin = "http://localhost") {
             .update(await file.text())
             .digest("hex"),
           expectedVersion: 0,
+          ...replacement,
         })),
       ),
     ),
@@ -86,4 +97,28 @@ it("DB保存エラーを完了扱いにしない", async () => {
   const text = await (await POST(await request([file()]))).text();
   expect(text).toContain('"state":"エラー"');
   expect(text).not.toContain('"state":"完了"');
+});
+
+const originalId = "10000000-0000-4000-8000-000000000001";
+const replacement = { documentId: originalId, expectedVersion: 3 };
+
+it("更新は既存の保存名と確認済みの版で公開する", async () => {
+  mocks.maybeSingle.mockResolvedValue({ data: { id: originalId, active_version: 3 } });
+  const response = await POST(await request([file("existing.md")], undefined, replacement));
+  expect(await response.text()).toContain('"state":"完了"');
+  expect(mocks.rpc).toHaveBeenCalledWith("publish_chatbot_document", expect.objectContaining({
+    p_name: "existing.md",
+    p_expected_version: 3,
+  }));
+});
+
+it.each([
+  ["削除済み", null],
+  ["更新済み", { id: originalId, active_version: 4 }],
+  ["同名の別ファイル", { id: "10000000-0000-4000-8000-000000000002", active_version: 3 }],
+] as const)("確認後に更新先が変わった場合は差し替えない（%s）", async (_description, data) => {
+  mocks.maybeSingle.mockResolvedValue({ data });
+  const response = await POST(await request([file("existing.md")], undefined, replacement));
+  expect(await response.text()).toContain("更新先が変更されたため反映できませんでした");
+  expect(mocks.rpc).not.toHaveBeenCalled();
 });

@@ -344,6 +344,45 @@ test("Markdownは変更確認後だけ反映し、サーバー失敗時は旧デ
   await expect(page.getByText("保存できませんでした。旧データは維持されています。")).toBeVisible();
 });
 
+test("既存Markdownの更新では手元の名前が違っても同じ参照元を差し替える", async ({ page }) => {
+  let submitted: string | null = null;
+  await page.route("**/api/admin/chatbot/import", async (route) => {
+    submitted = route.request().postData();
+    await route.fulfill({
+      contentType: "application/x-ndjson",
+      body: JSON.stringify({ name: "member.md", state: "完了", count: 1 }) + "\n",
+    });
+  });
+  await page.goto("/admin/chatbot");
+  const update = page.getByRole("button", { name: "member.mdを更新" });
+  await update.click();
+  const dialog = page.getByRole("dialog", { name: "Markdownを更新" });
+  await expect(dialog.getByText("member.md", { exact: true })).toBeVisible();
+  const input = dialog.locator("input[type=file]");
+  await expect(input).toBeEnabled();
+  await input.setInputFiles({
+    name: "revision.md",
+    mimeType: "text/markdown",
+    buffer: Buffer.from("## 会費の案内\n3500円です。"),
+  });
+  await expect(dialog.getByText("revision.md", { exact: true })).toBeVisible();
+  await expect(dialog.getByText(/現在の版：3 → 新しい版：4/)).toBeVisible();
+  await expect(dialog.getByText(/− 3000円です/)).toBeVisible();
+  await expect(dialog.getByText(/＋ 3500円です/)).toBeVisible();
+  const publish = dialog.getByRole("button", { name: "新しい版を反映" });
+  await expect(publish).toBeDisabled();
+  expect(submitted).toBeNull();
+  await dialog.getByRole("checkbox", { name: "変更内容を確認し、この内容を回答に反映します" }).check();
+  await publish.click();
+  await expect(dialog.getByRole("status")).toHaveText("「member.md」を更新しました。");
+  expect(submitted).toContain('filename="member.md"');
+  expect(submitted).toContain('"expectedVersion":3');
+  expect(submitted).toContain('"documentId":"10000000-0000-4000-8000-000000000020"');
+  await dialog.getByRole("button", { name: "閉じる", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(update).toBeFocused();
+});
+
 test("会話の続きは同じ対象の質問だけを送信する", async ({ page }) => {
   const bodies: Array<{ message: string; history: string[]; audience?: string }> = [];
   await page.route("**/api/chatbot/preview", async (route) => {

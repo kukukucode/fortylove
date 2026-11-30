@@ -235,6 +235,49 @@
 .knowledge-source-card {
   flex-wrap: wrap;
 }
+.knowledge-source-card > .knowledge-source-actions {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.markdown-update-button {
+  min-height: 36px;
+  padding: 8px 13px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.markdown-update-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.markdown-update-dialog {
+  width: min(42rem, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: clamp(12px, 3vw, 22px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: var(--ink);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.markdown-update-dialog::backdrop {
+  background: rgb(24 33 49 / 45%);
+}
+.markdown-update-dialog .import-panel {
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+.markdown-update-target {
+  display: grid;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
 .knowledge-source-card > .document-history {
   display: block;
   flex-basis: 100%;
