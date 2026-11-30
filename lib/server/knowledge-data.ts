@@ -20,15 +20,18 @@ export async function readKnowledge(
   if (Date.now() >= checkIndexedSearchAfter) {
     const { data, error } = await client.rpc("search_chatbot_candidates", parameters);
     // During rollout an older database may still have only the original RPC.
-    if (error?.code !== "PGRST202") return requireCandidates(data, error);
+    if (error?.code !== "PGRST202") return requireCandidates(data, error, sourceNames);
     checkIndexedSearchAfter = Date.now() + migrationProbeIntervalMs;
   }
   const { data, error } = await client.rpc("search_chatbot_knowledge", parameters);
-  return requireCandidates(data, error);
+  return requireCandidates(data, error, sourceNames);
 }
 
-function requireCandidates(data: unknown, error: unknown): ChatbotKnowledge[] {
+function requireCandidates(data: unknown, error: unknown, sourceNames: string[]): ChatbotKnowledge[] {
   // Both RPCs enforce the same scope; never substitute unrestricted reads.
   if (error || !Array.isArray(data)) throw new Error("回答資料を取得できませんでした。");
-  return data as ChatbotKnowledge[];
+  return (data as ChatbotKnowledge[]).filter((record) => record?.is_active === true && (
+    record.source_kind === "faq" ||
+    (record.source_kind === "markdown" && sourceNames.includes(record.source_name ?? ""))
+  ));
 }

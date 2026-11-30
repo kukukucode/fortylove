@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { isSameOriginRequest } from "@/lib/server/request-origin";
 import {
   MARKDOWN_MAX_RECORDS,
   parseMarkdownKnowledge,
@@ -8,19 +9,7 @@ import {
 } from "@/lib/markdown-knowledge";
 
 export async function documentActor(request: Request, mutation = true) {
-  if (mutation) {
-    // Next's internal request URL can use localhost while the browser uses the
-    // deployment host. Host is the actual HTTP destination, not a client-supplied
-    // x-forwarded-host override. Missing/malformed Origin remains forbidden.
-    try {
-      const destination = new URL(request.url);
-      const host = request.headers.get("host");
-      if (host) destination.host = host;
-      if (request.headers.get("origin") !== destination.origin) return null;
-    } catch {
-      return null;
-    }
-  }
+  if (mutation && !isSameOriginRequest(request)) return null;
   const session = await getSession();
   if (!session) return null;
   const { data, error } = await db().from("users").select("role").eq("id", session.id).single();
@@ -39,7 +28,16 @@ export async function documentFiles(request: Request) {
 }
 
 export async function parseDocument(file: File) {
-  const markdown = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+  let markdown: string;
+  try {
+    markdown = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+  } catch {
+    throw new Error("UTF-8のMarkdownファイルを選択してください。");
+  }
+  for (const character of markdown) {
+    if ((character < " " && !"\t\n\r".includes(character)) || character === "\x7f")
+      throw new Error("Markdownにテキストとして扱えない文字が含まれています。");
+  }
   const drafts = parseMarkdownKnowledge(markdown, file.name.replace(/\.md$/i, ""));
   if (!drafts.length) throw new Error("回答データがありません。");
   if (drafts.length > MARKDOWN_MAX_RECORDS)

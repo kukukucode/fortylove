@@ -5,6 +5,24 @@ export { EVENT_DOCUMENT_BUCKET } from "@/lib/event-document-policy";
 
 const STAGING_TTL_MS = 24 * 60 * 60 * 1000;
 
+async function hasPdfHeader(stream: ReadableStream<Uint8Array>) {
+  const reader = stream.getReader();
+  const header = new Uint8Array(8);
+  try {
+    let offset = 0;
+    while (offset < header.length) {
+      const { done, value } = await reader.read();
+      if (done) return false;
+      const bytes = value.subarray(0, header.length - offset);
+      header.set(bytes, offset);
+      offset += bytes.length;
+    }
+    return /^%PDF-[0-9]\.[0-9]$/.test(new TextDecoder().decode(header));
+  } finally {
+    void reader.cancel().catch(() => undefined);
+  }
+}
+
 async function ensureEventDocumentBucket() {
   const client = db();
   const { data: bucket } = await client.storage.getBucket(EVENT_DOCUMENT_BUCKET);
@@ -35,13 +53,24 @@ export async function createEventDocumentUpload(actorId: string) {
 export async function attachUploadedEventDocument(eventId: string, actorId: string, path: string, fileName: string) {
   if (!isOwnedEventDocumentUploadPath(path, actorId) || !isValidEventDocumentName(fileName)) return "upload";
   const client = db();
-  const { data: uploaded, error: infoError } = await client.storage.from(EVENT_DOCUMENT_BUCKET).info(path);
+  const bucket = client.storage.from(EVENT_DOCUMENT_BUCKET);
+  const { data: uploaded, error: infoError } = await bucket.info(path);
   if (infoError || !uploaded || uploaded.contentType !== "application/pdf" || !uploaded.size || uploaded.size > EVENT_DOCUMENT_MAX_BYTES) {
     return uploaded?.size && uploaded.size > EVENT_DOCUMENT_MAX_BYTES ? "size" : "upload";
   }
+  try {
+    const { data, error } = await bucket.download(path, {}, {
+      signal: AbortSignal.timeout(5_000),
+      cache: "no-store",
+    }).asStream();
+    if (error || !data) return "upload";
+    if (!await hasPdfHeader(data)) return "type";
+  } catch {
+    return "upload";
+  }
   const attachedPath = `events/${eventId}/${crypto.randomUUID()}.pdf`;
   if (!isAttachedEventDocumentPath(attachedPath, eventId)) return "upload";
-  const { error: moveError } = await client.storage.from(EVENT_DOCUMENT_BUCKET).move(path, attachedPath);
+  const { error: moveError } = await bucket.move(path, attachedPath);
   if (moveError) return "upload";
 
   const { data: existing } = await client.from("event_documents").select("file_path").eq("event_id", eventId).maybeSingle();

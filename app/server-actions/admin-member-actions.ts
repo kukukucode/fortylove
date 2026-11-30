@@ -126,7 +126,8 @@ export async function restoreWithdrawalAccount(formData: FormData) {
 
   const client = db();
   const { data: archived, error: archiveError } = await client.from("membership_withdrawals")
-    .select("*").eq("id", withdrawalId).single();
+    .select("former_user_id,name,university,faculty,department,grade,instagram_id,line_display_name,tennis_experience,has_racket")
+    .eq("id", withdrawalId).single();
   if (archiveError || !archived) redirect("/admin/withdrawals?error=restore");
   const { error: restoreError } = await client.from("users").insert({
     id: archived.former_user_id,

@@ -20,6 +20,8 @@ import { readKnowledge } from "@/lib/server/knowledge-data";
 import { answerEvents } from "@/lib/server/chatbot-events";
 import { embedTexts } from "@/lib/embeddings";
 import { issueGeneralTicket, verifyGeneralTicket } from "@/lib/server/general-answer-ticket";
+import { checkChatbotRateLimit } from "@/lib/server/chatbot-rate-limit";
+import { isSameOriginRequest } from "@/lib/server/request-origin";
 
 const requestSchema = z.object({
   message: z.string().trim().min(1).max(500),
@@ -47,6 +49,7 @@ function choiceResponse(records: ChatbotKnowledge[], generalTicket?: string) {
 export async function POST(request: Request) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "ログインが必要です。" }, { status: 401 });
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "許可されていません。" }, { status: 403 });
   const client = db();
 
   const input = requestSchema.safeParse(await request.json().catch(() => null));
@@ -109,6 +112,13 @@ export async function POST(request: Request) {
   }
 
   if (input.data.generalTicket) {
+    const budget = await checkChatbotRateLimit(client, "generation");
+    if (budget !== "allowed") {
+      return NextResponse.json(
+        { error: "一般的な回答は現在混み合っています。時間をおいてお試しください。" },
+        { status: budget === "limited" ? 429 : 503 },
+      );
+    }
     let diagnostic: string | undefined;
     const answer = await generateGroundedAnswer(input.data.message, [], {
       general: true,
@@ -167,7 +177,7 @@ export async function POST(request: Request) {
   }
 
   let decision = decideKnowledgeResponse(question, knowledge);
-  if (decision.kind !== "direct") {
+  if (decision.kind !== "direct" && await checkChatbotRateLimit(client, "embedding") === "allowed") {
     try {
       // Interactive chat must not inherit the long retry policy used by bulk imports.
       // If Gemini is busy, keyword retrieval remains available immediately.
@@ -191,7 +201,9 @@ export async function POST(request: Request) {
   }
   let choices: ChatbotKnowledge[] = [];
   if (decision.kind === "synthesize") {
-    const synthesized = await generateGroundedAnswer(question, decision.records, { audience });
+    const synthesized = await checkChatbotRateLimit(client, "generation") === "allowed"
+      ? await generateGroundedAnswer(question, decision.records, { audience })
+      : null;
     if (synthesized) {
       return NextResponse.json({
         answer: synthesized,

@@ -40,20 +40,18 @@ export async function login(formData: FormData) {
   const checks = await Promise.all(keys.map((key) => client.rpc("check_login_rate_limit", { p_key_hash: key })));
   const checkError = checks.find((check) => check.error)?.error;
   if (checkError) {
-    console.error("Login rate-limit database error", { message: checkError.message, code: checkError.code });
+    console.error("Login rate-limit database error", { code: checkError.code });
     redirect("/login?error=server");
   }
   if (checks.some((check) => Number(check.data ?? 0) > 0)) redirect("/login?error=rate-limit");
 
   const { data: users, error } = await client
     .from("users")
-    .select("id,name,password_hash,role,session_version")
+    .select("id,name,password_hash,role,session_version,created_at")
     .eq("name", name);
   if (error) {
     console.error("Login database error", {
-      message: error.message,
       code: error.code,
-      details: error.details,
       configuredKeyRole: configuredSupabaseRole(),
     });
     redirect("/login?error=server");
@@ -69,7 +67,7 @@ export async function login(formData: FormData) {
     })));
     const failureError = failures.find((failure) => failure.error)?.error;
     if (failureError) {
-      console.error("Login failure recording error", { message: failureError.message, code: failureError.code });
+      console.error("Login failure recording error", { code: failureError.code });
       redirect("/login?error=server");
     }
     if (failures.some((failure) => Number(failure.data ?? 0) > 0)) {
@@ -85,6 +83,7 @@ export async function login(formData: FormData) {
     name: user.name,
     role: user.role,
     session_version: user.session_version,
+    created_at: user.created_at,
   });
   redirect(user.role === "member" ? "/home" : "/admin");
 }
@@ -101,7 +100,7 @@ export async function register(formData: FormData) {
     p_block_seconds: REGISTRATION_BLOCK_SECONDS,
   });
   if (rateLimitError) {
-    console.error("Registration rate-limit database error", { message: rateLimitError.message, code: rateLimitError.code });
+    console.error("Registration rate-limit database error", { code: rateLimitError.code });
     redirect("/register?error=server");
   }
   if (!registrationAllowed) {
@@ -150,7 +149,7 @@ export async function register(formData: FormData) {
     tennis_experience: input.data.tennis_experience,
     has_racket: input.data.has_racket === "true",
     role: "member",
-  }).select("id,name,role,session_version").single();
+  }).select("id,name,role,session_version,created_at").single();
   if (error || !data) redirect("/register?error=server");
   await setSession(data);
   redirect("/home");

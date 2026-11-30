@@ -1,6 +1,6 @@
 import { Search, UserPlus } from "lucide-react";
 import { db } from "@/lib/db";
-import { getSession } from "@/lib/auth";
+import { requireAdmin } from "@/lib/server/action-context";
 import { PasswordResetForm } from "@/components/password-reset-form";
 import { InstagramLink } from "@/components/instagram-link";
 import { deleteReceptionAccount } from "@/app/actions";
@@ -29,14 +29,14 @@ export default async function Members({
   } = await searchParams;
   const size = 20;
   const from = (Number(page) - 1) * size;
-  const session = await getSession();
-  const { data: currentUser } = session
-    ? await db().from("users").select("role").eq("id", session.id).single()
-    : { data: null };
-  const isSuperAdmin = currentUser?.role === "super_admin";
+  const actor = await requireAdmin();
+  const isSuperAdmin = actor.role === "super_admin";
   let query = db()
     .from("users")
-    .select("*", { count: "exact" })
+    .select(
+      "id,name,university,faculty,department,grade,tennis_experience,has_racket,instagram_id,line_display_name,created_at",
+      { count: "exact" },
+    )
     .eq("role", "member")
     .range(from, from + size - 1)
     .order("created_at", { ascending: false });

@@ -23,7 +23,9 @@ export default async function Profile({
   const { saved, error } = await searchParams;
   const client = db();
   const [{ data: user }, { data: settings }] = await Promise.all([
-    client.from("users").select("*").eq("id", session.id).single(),
+    client.from("users")
+      .select("name,university,faculty,department,grade,instagram_id,line_display_name,tennis_experience,has_racket,avatar_url")
+      .eq("id", session.id).single(),
     client.from("app_settings").select("chatbot_member_enabled").eq("id", 1).maybeSingle(),
   ]);
   const rawGrade = Number(user?.grade);
