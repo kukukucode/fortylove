@@ -119,6 +119,8 @@ it.each([
 ] as const)("確認後に更新先が変わった場合は差し替えない（%s）", async (_description, data) => {
   mocks.maybeSingle.mockResolvedValue({ data });
   const response = await POST(await request([file("existing.md")], undefined, replacement));
-  expect(await response.text()).toContain("更新先が変更されたため反映できませんでした");
+  const result = await response.text();
+  expect(result).toContain("更新先が変更されたため反映できませんでした");
+  expect(result).toContain('"retryable":false');
   expect(mocks.rpc).not.toHaveBeenCalled();
 });

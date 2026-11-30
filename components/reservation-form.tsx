@@ -62,6 +62,7 @@ export function ReservationForm({
         className={isBooked ? "booked" : "reserve"}
         disabled={pending || (!isBooked && full)}
         aria-busy={pending}
+        aria-haspopup="dialog"
       >
         {pending ? "処理中…" : isBooked ? "予約済み" : full ? "満員" : "予約する"}
       </button>

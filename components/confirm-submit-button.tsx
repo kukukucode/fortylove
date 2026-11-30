@@ -31,6 +31,7 @@ export function ConfirmSubmitButton({
         className={className}
         disabled={disabled || pending}
         aria-busy={pending}
+        aria-haspopup="dialog"
         onClick={confirmSubmission}
       >
         {pending ? "処理中…" : children}

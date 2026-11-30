@@ -89,8 +89,16 @@ export async function POST(request: Request) {
               .select("id,active_version")
               .eq("source_name", file.name)
               .maybeSingle();
-            if (error || current?.id !== review.documentId || current?.active_version !== review.expectedVersion)
-              throw new Error("更新先が変更されたため反映できませんでした。ファイルを選び直し、現在の版との差分をご確認ください。");
+            if (error) throw new Error("現在の版を確認できませんでした。時間をおいて再試行してください。");
+            if (current?.id !== review.documentId || current?.active_version !== review.expectedVersion) {
+              report({
+                name: file.name,
+                state: "エラー",
+                error: "更新先が変更されたため反映できませんでした。ファイルを選び直し、現在の版との差分をご確認ください。",
+                retryable: false,
+              });
+              continue;
+            }
           }
           report({ name: file.name, state: "アップロード中" });
           const { error } = await client.rpc("publish_chatbot_document", {

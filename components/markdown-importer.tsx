@@ -18,7 +18,7 @@ type Review = {
     reordered: boolean;
   };
 };
-type Entry = { file: File; count: number; state: string; error?: string; review?: Review };
+type Entry = { file: File; count: number; state: string; error?: string; review?: Review; retryable?: boolean };
 
 export function MarkdownSourceUpdate({ source }: { source: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -31,6 +31,7 @@ export function MarkdownSourceUpdate({ source }: { source: string }) {
         type="button"
         className="markdown-update-button"
         aria-label={`${source}を更新`}
+        aria-haspopup="dialog"
         onClick={() => {
           setOpen(true);
           dialog.current?.showModal();
@@ -76,7 +77,8 @@ export function MarkdownImporter({
   const router = useRouter();
   useEffect(() => setReady(true), []);
   const pending = entries.filter(
-    (entry) => entry.review && entry.state !== "完了" && entry.count > 0 && entry.count <= MARKDOWN_MAX_RECORDS,
+    (entry) => entry.review && entry.state !== "完了" && entry.retryable !== false &&
+      entry.count > 0 && entry.count <= MARKDOWN_MAX_RECORDS,
   );
   const retrying = pending.some((entry) => entry.state === "エラー");
 
@@ -172,6 +174,7 @@ export function MarkdownImporter({
             state: string;
             count?: number;
             error?: string;
+            retryable?: boolean;
           };
           setEntries((current) =>
             current.map((entry) =>
@@ -181,6 +184,7 @@ export function MarkdownImporter({
                     state: update.state,
                     count: update.count ?? entry.count,
                     error: update.error,
+                    retryable: update.retryable,
                   }
                 : entry,
             ),
