@@ -57,6 +57,9 @@ cache消失や初回からの障害では宛先を取得できずジョブを失
 必須ジョブ名 `database` / `verify` を維持。PRの軽微変更では重い処理を省略し、mainは全検査。
 実DB品質試験はfixture未準備をskipにしない。外部メール・Gemini・Sentry送信はテスト環境変数で無効化する。
 
+`pnpm test:quality` の検証用ビルドでは、CSP候補を `Content-Security-Policy-Report-Only` で配信する。
+違反はブラウザーの開発者ツールとテストで確認できる。Vercelでは既存の強制ポリシーだけを配信する。
+
 ```sh
 pnpm install --frozen-lockfile
 pnpm lint
