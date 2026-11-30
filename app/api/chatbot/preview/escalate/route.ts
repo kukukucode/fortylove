@@ -4,12 +4,15 @@ import { getSession } from "@/lib/auth";
 import { sendChatbotEscalationEmail } from "@/lib/chatbot-escalation-email";
 import { db } from "@/lib/db";
 import { canUseChatbot, type ChatbotRole } from "@/lib/chatbot-access";
+import { checkChatbotRateLimit } from "@/lib/server/chatbot-rate-limit";
+import { isSameOriginRequest } from "@/lib/server/request-origin";
 
 const requestSchema = z.object({ question: z.string().trim().min(1).max(500) });
 
 export async function POST(request: Request) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "ログインが必要です。" }, { status: 401 });
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "許可されていません。" }, { status: 403 });
   const client = db();
   const { data: user } = await client.from("users").select("name,role").eq("id", session.id).single();
   if (!user) return NextResponse.json({ error: "利用できません。" }, { status: 403 });
@@ -23,6 +26,14 @@ export async function POST(request: Request) {
   const duplicateSince = new Date(Date.now() - 5 * 60_000).toISOString();
   const { data: existing } = await client.from("faq_questions").select("id").eq("user_id", session.id).eq("question", storedQuestion).eq("status", "pending").gte("created_at", duplicateSince).limit(1).maybeSingle();
   if (existing) return NextResponse.json({ message: "すでに管理者の対応待ちへ登録されています。", id: existing.id });
+
+  const limit = await checkChatbotRateLimit(client, "escalation", session.id);
+  if (limit !== "allowed") {
+    return NextResponse.json(
+      { error: limit === "limited" ? "24時間以内の問い合わせ上限（5件）に達しました。" : "現在、問い合わせを受け付けられません。時間をおいてお試しください。" },
+      { status: limit === "limited" ? 429 : 503 },
+    );
+  }
 
   const { data, error } = await client.from("faq_questions").insert({ user_id: session.id, question: storedQuestion, status: "pending" }).select("id").single();
   if (error || !data) return NextResponse.json({ error: "管理者へ通知できませんでした。" }, { status: 500 });

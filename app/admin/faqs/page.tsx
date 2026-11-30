@@ -11,6 +11,7 @@ import {
 } from "@/app/server-actions/faq-actions";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { db } from "@/lib/db";
+import { requireAdmin } from "@/lib/server/action-context";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,7 @@ export default async function AdminFaqs({
     error?: string;
   }>;
 }) {
+  await requireAdmin();
   const {
     created,
     updated,
@@ -41,7 +43,7 @@ export default async function AdminFaqs({
   const [{ data: faqs, error: faqsError }, { data: categories }, { data: submittedQuestions }] =
     await Promise.all([
       readFaqs(),
-      db().from("faq_categories").select("*").order("sort_order").order("name"),
+      db().from("faq_categories").select("id,name").order("sort_order").order("name"),
       db()
         .from("faq_questions")
         .select("id,question,created_at,user:users(name)")

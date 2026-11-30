@@ -1,7 +1,7 @@
 import { deleteMemberAccount, deleteMemberAccounts } from "@/app/actions";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { SelectAllCheckbox } from "@/components/select-all-checkbox";
-import { getSession } from "@/lib/auth";
+import { requireAdmin } from "@/lib/server/action-context";
 import { db } from "@/lib/db";
 import { InstagramLink } from "@/components/instagram-link";
 import { DirectMembershipForm } from "@/components/direct-membership-form";
@@ -14,11 +14,8 @@ export default async function ActiveMembers({
 }: {
   searchParams: Promise<{ deleted?: string; membership_registered?: string; error?: string }>;
 }) {
-  const session = await getSession();
-  const { data: currentUser } = session
-    ? await db().from("users").select("role").eq("id", session.id).single()
-    : { data: null };
-  const isSuperAdmin = currentUser?.role === "super_admin";
+  const actor = await requireAdmin();
+  const isSuperAdmin = actor.role === "super_admin";
   const { deleted, membership_registered, error } = await searchParams;
   const { data } = await db()
     .from("membership_applications")

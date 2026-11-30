@@ -87,6 +87,9 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261125_index_chatbot_retrieval.sql
       - if: steps.changes.outputs.database == 'true'
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/chatbot_indexed_retrieval.sql
+      - name: Verify server-only database permissions
+        if: steps.changes.outputs.database == 'true'
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/server_only_database_access.sql
       - name: Prepare reservation concurrency test
         if: steps.changes.outputs.database == 'true'
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/reservation_concurrency_setup.sql
@@ -189,6 +192,9 @@ jobs:
       - name: Enable indexed chatbot retrieval in the test database
         if: steps.changes.outputs.full_verify == 'true'
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261125_index_chatbot_retrieval.sql
+      - name: Apply server-only permissions to the test database
+        if: steps.changes.outputs.full_verify == 'true'
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261130_lock_down_server_only_database_access.sql
       - name: Install PostgreSQL 17 restore tools
         if: steps.changes.outputs.full_verify == 'true'
         run: |

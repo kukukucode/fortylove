@@ -23,7 +23,7 @@ export async function requireParticipant() {
 export async function requireAdmin() {
   const session = await requireSession();
   const { data: user } = await db().from("users").select("id,name,role").eq("id", session.id).single();
-  if (!user || user.role === "member") redirect("/login");
+  if (!user || (user.role !== "admin" && user.role !== "super_admin")) redirect("/login");
   return user;
 }
 

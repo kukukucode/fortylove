@@ -8,6 +8,7 @@ import { EventDocumentUploadInput } from "@/components/event-document-upload-inp
 import { toTokyoDatetimeLocal, tokyoDateKey, tokyoParts, tokyoTimeLabel } from "@/lib/datetime";
 import { EVENT_DOCUMENT_MAX_LABEL } from "@/lib/event-document-policy";
 import { visibleDepartment } from "@/lib/profile";
+import { requireAdmin } from "@/lib/server/action-context";
 
 export const dynamic = "force-dynamic";
 
@@ -21,33 +22,19 @@ const eventDateLabel = (startsAt: string, endsAt: string) => {
     : `${startLabel} ～ ${endLabel}`;
 };
 
-type Reservation = {
-  id: string;
-  status: string;
-  user: {
-    name: string;
-    university: string;
-    faculty: string;
-    department: string;
-    grade: number;
-    line_display_name?: string | null;
-    tennis_experience?: string | null;
-    has_racket: boolean;
-  } | null;
-};
-
 export default async function Events({
   searchParams,
 }: {
   searchParams: Promise<{ view?: string; deleted?: string; updated?: string; error?: string }>;
 }) {
+  await requireAdmin();
   const { view: requestedView, deleted, updated, error } = await searchParams;
   const view = requestedView === "past" ? "past" : "upcoming";
   const now = new Date().toISOString();
   const query = db()
     .from("events")
     .select(
-      "*,reservations(id,status,user:users(name,university,faculty,department,grade,line_display_name,tennis_experience,has_racket))",
+      "id,title,location,starts_at,ends_at,capacity,description,event_type,reservations(id,status,user:users(name,university,faculty,department,grade,line_display_name,tennis_experience,has_racket))",
     );
   const { data } =
     view === "past"
@@ -134,9 +121,9 @@ export default async function Events({
 
       <div className="admin-cards">
         {data?.map((event) => {
-          const active = (event.reservations as Reservation[]).filter(
-            (reservation) => reservation.status !== "cancelled",
-          );
+          const active = event.reservations
+            .filter(({ status }) => status !== "cancelled")
+            .map(({ id, status, user }) => ({ id, status, user: Array.isArray(user) ? user[0] : user }));
           const reserved = active.filter((reservation) => reservation.status === "reserved");
           const rackets = reserved.filter((reservation) => !reservation.user?.has_racket).length;
           return (

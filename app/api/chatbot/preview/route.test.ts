@@ -46,11 +46,16 @@ beforeEach(() => {
   mocks.generate.mockReset().mockResolvedValue(null);
 });
 afterEach(() => vi.unstubAllEnvs());
-const request = (body: object) =>
+const request = (body: object, origin = "http://localhost") =>
   new Request("http://localhost/api/chatbot/preview", {
     method: "POST",
+    headers: { origin },
     body: JSON.stringify(body),
   });
+it("別オリジンから届いたリクエストでは利用枠を消費しない", async () => {
+  expect((await POST(request({ message: "入会費は？" }, "http://other.test"))).status).toBe(403);
+  expect(mocks.rpc).not.toHaveBeenCalled();
+});
 const combinedQuestion = "入会金はいくら？練習頻度は？";
 const candidateBase = {
   category: "案内",
@@ -93,6 +98,20 @@ it("Geminiの回答を採用できなければ選択肢を返す", async () => {
       { id: "practice", title: "練習頻度" },
     ],
   });
+});
+it("全体上限に達してもGeminiを呼ばずに候補を返す", async () => {
+  mocks.rpc.mockImplementation(async (procedure) => ({
+    data: procedure !== "consume_request_rate_limit",
+  }));
+  mocks.read.mockResolvedValue(combinedQuestionCandidates);
+
+  const result = await POST(request({ message: combinedQuestion }));
+  expect(await result.json()).toMatchObject({
+    kind: "choices",
+    choices: [{ id: "fee" }, { id: "practice" }],
+  });
+  expect(mocks.embed).not.toHaveBeenCalled();
+  expect(mocks.generate).not.toHaveBeenCalled();
 });
 it("独立した字句候補と意味候補を両方とも回答の根拠に使う", async () => {
   const vector = Array<number>(768).fill(0.1);

@@ -8,6 +8,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   "pdfjs-dist/build/pdf.worker.min.mjs",
   import.meta.url,
 ).toString();
+const pdfOptions = { isEvalSupported: false };
 
 export default function PdfViewerClient({
   title,
@@ -77,6 +78,7 @@ export default function PdfViewerClient({
           <div className="pdf-page-stage" ref={stageRef}>
             <Document
               file={url}
+              options={pdfOptions}
               loading={<p>PDFを読み込んでいます…</p>}
               error={<p>PDFを表示できませんでした。別タブで開いてください。</p>}
               onLoadSuccess={({ numPages }) => setPageCount(numPages)}

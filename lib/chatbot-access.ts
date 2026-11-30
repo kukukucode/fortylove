@@ -10,7 +10,7 @@ export type ChatbotAccessSettings = {
 export function canUseChatbot(role: ChatbotRole, settings: ChatbotAccessSettings | null | undefined) {
   if (role === "super_admin") return true;
   if (role === "admin") return settings?.chatbot_admin_enabled === true;
-  return settings?.chatbot_member_enabled === true;
+  return role === "member" && settings?.chatbot_member_enabled === true;
 }
 
 export function chatbotSourcesForAudience(audience: "admin" | "member", settings: ChatbotAccessSettings | null | undefined) {

@@ -24,7 +24,7 @@ export default async function Withdrawals({
   const { deleted, restored, error } = await searchParams;
   const { data } = await db()
     .from("membership_withdrawals")
-    .select("*")
+    .select("id,name,university,faculty,department,grade,instagram_id,line_display_name,tennis_experience,has_racket,withdrawal_source,withdrawn_at")
     .order("withdrawn_at", { ascending: false });
   data?.forEach((person) => {
     person.department = visibleDepartment(person.department);

@@ -7,6 +7,20 @@ test.beforeAll(async () => {
   await assertDb(qualityDb.from("users").delete().like("name", "Quality Registration %"));
 });
 
+test("実DB: 会員と管理者のAPI操作を権限で制限する", async ({ page }) => {
+  const documents = "/api/admin/chatbot/documents?source=quality.md";
+  await loginAs(page);
+  expect((await page.request.get(documents)).status()).toBe(403);
+  expect((await page.request.post("/api/admin/event-document-upload", {
+    headers: { origin: new URL(page.url()).origin },
+    data: { fileName: "quality.pdf", fileSize: 8, fileType: "application/pdf" },
+  })).status()).toBe(403);
+
+  await page.context().clearCookies();
+  await loginAs(page, "Admin");
+  expect((await page.request.get(documents)).status()).toBe(403);
+});
+
 test("実DB: 会員ログイン→予約→キャンセルとDB状態を確認", async ({ page }) => {
   await assertDb(qualityDb.from("reservations").delete().eq("user_id", memberId).eq("event_id", eventId));
   await loginAs(page);

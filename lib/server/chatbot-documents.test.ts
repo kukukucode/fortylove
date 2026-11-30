@@ -52,3 +52,10 @@ it("正式な解析はサーバーで件数と原本ハッシュを確定する"
   expect(result.hash).toMatch(/^[a-f0-9]{64}$/);
   expect(result.markdown).toBe("## 会費\n3000円です。");
 });
+
+it.each([
+  new Uint8Array([0xff, 0xfe]),
+  new TextEncoder().encode("## 会費\n3000円です。\0"),
+])("無効なUTF-8や制御文字を含む資料は取り込まない", async (bytes) => {
+  await expect(parseDocument(new File([bytes], "会費.md"))).rejects.toThrow();
+});
