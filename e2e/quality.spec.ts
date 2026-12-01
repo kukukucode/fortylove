@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { adminId, assertDb, eventId, loginAs, memberId, qualityDb, superAdminId } from "./quality-helpers";
 
 test.beforeAll(async () => {
@@ -19,6 +19,57 @@ test("実DB: 会員と管理者のAPI操作を権限で制限する", async ({ p
   await page.context().clearCookies();
   await loginAs(page, "Admin");
   expect((await page.request.get(documents)).status()).toBe(403);
+});
+
+test("実DB: 新歓受付の検索は管理者に限定し、入会済みの候補を除外する", async ({ page }) => {
+  const id = randomUUID();
+  await assertDb(qualityDb.from("users").insert({
+    id, name: "Quality Candidate (50%)", password_hash: "fixture-only",
+    university: "早稲田大学", faculty: "法学部", role: "member",
+  }));
+  try {
+    await loginAs(page);
+    const search = () => page.request.post("/api/admin/membership-candidates", {
+      headers: { origin: new URL(page.url()).origin },
+      data: { query: "candidate (50%)" },
+    });
+    expect((await search()).status()).toBe(403);
+    await page.context().clearCookies();
+    await loginAs(page, "Admin");
+    const candidates = await search();
+    expect(candidates.status()).toBe(200);
+    expect((await candidates.json()).candidates).toMatchObject([{ id }]);
+
+    await assertDb(qualityDb.from("membership_applications").insert({ user_id: id, status: "approved" }));
+    const approved = await search();
+    expect(approved.status()).toBe(200);
+    expect((await approved.json()).candidates).toEqual([]);
+  } finally {
+    await assertDb(qualityDb.from("users").delete().eq("id", id));
+  }
+});
+
+test("実DB: 管理イベントの一覧を20件ずつ移動できる", async ({ page }) => {
+  const startsAt = Date.now() + 35 * 86400_000;
+  const events = Array.from({ length: 21 }, (_, index) => ({
+    id: randomUUID(), title: `Quality Page Event ${index}`, event_type: "tennis",
+    starts_at: new Date(startsAt + index * 86400_000).toISOString(),
+    ends_at: new Date(startsAt + index * 86400_000 + 3600_000).toISOString(),
+    location: "テスト会場", capacity: 5,
+  }));
+  await assertDb(qualityDb.from("events").insert(events));
+  try {
+    await loginAs(page, "Admin");
+    await page.goto("/admin/events");
+    await expect(page.locator(".admin-event")).toHaveCount(20);
+    const nav = page.getByRole("navigation", { name: "イベントのページ" });
+    await nav.getByRole("link", { name: "次へ" }).click();
+    await expect(page).toHaveURL(/view=upcoming&page=2/);
+    await expect(page.getByRole("heading", { name: "Quality Page Event 20" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "前へ" })).toBeVisible();
+  } finally {
+    await assertDb(qualityDb.from("events").delete().in("id", events.map(({ id }) => id)));
+  }
 });
 
 test("実DB: 会員ログイン→予約→キャンセルとDB状態を確認", async ({ page }) => {

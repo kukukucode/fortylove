@@ -1,4 +1,4 @@
-import { FormFeedback } from "@/components/form-feedback";
+import { FormFeedback, FormSubmitButton } from "@/components/form-feedback";
 import Link from "next/link";
 import { Brand } from "@/components/brand";
 import { UniversityFields } from "@/components/university-fields";
@@ -48,12 +48,12 @@ export default async function Register({
             : "現在は新規登録を受け付けていません。"}
         </p>
         {!recruitingOpen && (
-          <div className="alert">
+          <div className="alert" role="alert">
             現在、新歓受付登録を停止しています。受付再開までお待ちください。
           </div>
         )}
         {recruitingOpen && error && (
-          <div className="alert">
+          <div className="alert" role="alert">
             {error === "closed"
               ? "新歓受付は終了しました。"
               : error === "duplicate"
@@ -125,9 +125,9 @@ export default async function Register({
               />
               <small>8文字以上で設定してください</small>
             </label>
-            <button className="primary full" type="submit">
+            <FormSubmitButton className="primary full">
               新歓受付に登録する
-            </button>
+            </FormSubmitButton>
           </form>
         )}
       </section>

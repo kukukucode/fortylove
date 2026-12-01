@@ -9,7 +9,7 @@ function greetingFor(hour: number) {
   return "おやすみなさい";
 }
 
-export function TimeGreeting() {
+export function TimeGreeting({ name }: { name?: string }) {
   const [greeting, setGreeting] = useState("こんにちは");
 
   useEffect(() => {
@@ -19,5 +19,5 @@ export function TimeGreeting() {
     return () => window.clearInterval(timer);
   }, []);
 
-  return <h2>{greeting}</h2>;
+  return name === undefined ? <h2>{greeting}</h2> : <h1>{name}さん、{greeting}。</h1>;
 }

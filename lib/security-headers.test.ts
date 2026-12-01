@@ -1,12 +1,18 @@
 import { expect, it } from "vitest";
 import { securityHeaders, securityHeadersForBuild } from "./security-headers";
 
-it("既定値とVercelの各環境では既存ヘッダーだけを使う", () => {
+it("ローカル既定値とVercelの非本番環境では既存ヘッダーを使う", () => {
   expect(securityHeadersForBuild({})).toEqual(securityHeaders);
-  for (const VERCEL_ENV of ["production", "preview", "development"]) {
+  for (const VERCEL_ENV of ["preview", "development"]) {
     expect(securityHeadersForBuild({ FORTYLOVE_CSP_REPORT_ONLY: "1", VERCEL_ENV })).toEqual(securityHeaders);
   }
   expect(securityHeadersForBuild({ FORTYLOVE_CSP_REPORT_ONLY: "1", VERCEL: "1" })).toEqual(securityHeaders);
+});
+
+it("Vercel本番では既存の強制ポリシーにReport-Onlyを追加する", () => {
+  const headers = securityHeadersForBuild({ VERCEL: "1", VERCEL_ENV: "production" });
+  expect(headers.slice(0, -1)).toEqual(securityHeaders);
+  expect(headers.at(-1)?.key).toBe("Content-Security-Policy-Report-Only");
 });
 
 it("ローカルの検証では追加ヘッダーに許可する接続先のオリジンだけを含める", () => {

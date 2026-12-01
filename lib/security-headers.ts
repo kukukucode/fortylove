@@ -18,7 +18,9 @@ function httpOrigin(value: string | undefined) {
 }
 
 export function securityHeadersForBuild(env: Readonly<Record<string, string | undefined>>) {
-  if (env.FORTYLOVE_CSP_REPORT_ONLY !== "1" || env.VERCEL === "1" || env.VERCEL_ENV) {
+  const reportOnly = env.VERCEL_ENV === "production" ||
+    (env.FORTYLOVE_CSP_REPORT_ONLY === "1" && env.VERCEL !== "1" && !env.VERCEL_ENV);
+  if (!reportOnly) {
     return securityHeaders;
   }
 

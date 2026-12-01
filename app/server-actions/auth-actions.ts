@@ -30,7 +30,8 @@ export async function login(formData: FormData) {
 
   const { name, password } = input.data;
   const requestHeaders = await headers();
-  const address = clientAddress(requestHeaders.get("x-forwarded-for"), requestHeaders.get("x-real-ip"));
+  const address = clientAddress(requestHeaders.get("x-forwarded-for"), requestHeaders.get("x-real-ip"),
+    process.env.VERCEL === "1" ? requestHeaders.get("x-vercel-forwarded-for") : null);
   const secret = process.env.SESSION_SECRET ?? "";
   const keys = [
     loginRateLimitKey("address", address, secret),
@@ -91,7 +92,8 @@ export async function login(formData: FormData) {
 export async function register(formData: FormData) {
   const client = db();
   const requestHeaders = await headers();
-  const address = clientAddress(requestHeaders.get("x-forwarded-for"), requestHeaders.get("x-real-ip"));
+  const address = clientAddress(requestHeaders.get("x-forwarded-for"), requestHeaders.get("x-real-ip"),
+    process.env.VERCEL === "1" ? requestHeaders.get("x-vercel-forwarded-for") : null);
   const registrationKey = loginRateLimitKey("registration-address", address, process.env.SESSION_SECRET ?? "");
   const { data: registrationAllowed, error: rateLimitError } = await client.rpc("consume_request_rate_limit", {
     p_key_hash: registrationKey,

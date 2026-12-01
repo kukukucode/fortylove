@@ -1,6 +1,8 @@
 :root {
   --ink: #1f2937;
   --green: #334eac;
+  --primary-hover: #263f99;
+  --focus-ring: #3761ba;
   --lime: #00c2a8;
   --cream: #f7f8fc;
   --line: #e5e7eb;
@@ -17,7 +19,7 @@ body {
 }
 
 :focus-visible {
-  outline-color: var(--lime);
+  outline-color: var(--focus-ring);
 }
 
 .green {

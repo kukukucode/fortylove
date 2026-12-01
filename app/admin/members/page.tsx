@@ -6,49 +6,34 @@ import { db } from "@/lib/db";
 import { InstagramLink } from "@/components/instagram-link";
 import { DirectMembershipForm } from "@/components/direct-membership-form";
 import { visibleDepartment } from "@/lib/profile";
+import { AdminPagination, adminPageRange } from "@/components/admin-pagination";
 
 export const dynamic = "force-dynamic";
 
 export default async function ActiveMembers({
   searchParams,
 }: {
-  searchParams: Promise<{ deleted?: string; membership_registered?: string; error?: string }>;
+  searchParams: Promise<{ page?: string; deleted?: string; membership_registered?: string; error?: string }>;
 }) {
   const actor = await requireAdmin();
   const isSuperAdmin = actor.role === "super_admin";
-  const { deleted, membership_registered, error } = await searchParams;
-  const { data } = await db()
+  const { page: requestedPage, deleted, membership_registered, error } = await searchParams;
+  const { page, start, end } = adminPageRange(requestedPage);
+  const { data, count, error: queryError } = await db()
     .from("membership_applications")
     .select(
       "id,applied_at,user:users(id,name,university,faculty,department,grade,instagram_id,line_display_name)",
+      { count: "exact" },
     )
     .eq("status", "approved")
-    .order("applied_at", { ascending: false });
+    .order("applied_at", { ascending: false })
+    .order("id")
+    .range(start, end);
+  const loadError = page > 1 && queryError?.code === "PGRST103" ? null : queryError;
   data?.forEach((member) => {
     const person = Array.isArray(member.user) ? member.user[0] : member.user;
     if (person) person.department = visibleDepartment(person.department);
   });
-  const joinedIds = new Set(
-    (data ?? [])
-      .map((member) => {
-        const person = Array.isArray(member.user) ? member.user[0] : member.user;
-        return person?.id;
-      })
-      .filter(Boolean),
-  );
-  const { data: receptionUsers } = await db()
-    .from("users")
-    .select(
-      "id,name,university,faculty,department,grade,instagram_id,line_display_name,tennis_experience,has_racket",
-    )
-    .eq("role", "member")
-    .order("name");
-  receptionUsers?.forEach((person) => {
-    person.department = visibleDepartment(person.department);
-  });
-  const membershipCandidates = (receptionUsers ?? []).filter(
-    (candidate) => !joinedIds.has(candidate.id),
-  );
 
   const table = (
     <div className="table-wrap">
@@ -114,9 +99,9 @@ export default async function ActiveMembers({
           })}
         </tbody>
       </table>
-      {!data?.length && (
+      {loadError ? <p className="alert" role="alert">入会者リストを読み込めませんでした。</p> : !data?.length && (
         <div className="empty">
-          <p>現在入会中のメンバーはいません</p>
+          <p>{page > 1 ? "このページに入会者はいません" : "現在入会中のメンバーはいません"}</p>
         </div>
       )}
     </div>
@@ -131,7 +116,7 @@ export default async function ActiveMembers({
           <p>現在入会中のメンバーを確認・管理できます。</p>
         </div>
         <span className="stat">
-          <strong>{data?.length ?? 0}</strong>名
+          <strong>{count ?? 0}</strong>名
         </span>
       </div>
       {membership_registered && (
@@ -141,7 +126,7 @@ export default async function ActiveMembers({
         <div className="success-message">{deleted}名を退会処理し、アカウントを削除しました。</div>
       )}
       {error && (
-        <div className="alert">
+        <div className="alert" role="alert">
           {error === "selection"
             ? "退会処理する入会者を選択してください。"
             : error === "membership-register"
@@ -154,7 +139,7 @@ export default async function ActiveMembers({
         <p className="panel-description">
           名前や所属で新歓生を検索し、登録情報を確認してから入会者に追加できます。
         </p>
-        <DirectMembershipForm users={membershipCandidates} />
+        <DirectMembershipForm />
       </details>
       {isSuperAdmin ? (
         <form id="bulk-member-delete" action={deleteMemberAccounts}>
@@ -172,6 +157,7 @@ export default async function ActiveMembers({
       ) : (
         table
       )}
+      {!loadError && <AdminPagination page={page} total={count ?? 0} label="入会者リストのページ" href={(next) => `/admin/members?page=${next}`} />}
     </section>
   );
 }

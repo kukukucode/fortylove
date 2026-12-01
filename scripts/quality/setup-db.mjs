@@ -17,6 +17,9 @@ run(["-f", "supabase/tests/storage_stub.sql"]);
 } else if (run(["-Atc", "select count(*) from users"]).trim() !== "0") throw new Error("Seed-only requires empty test users");
 // Supabase provisions service_role object privileges automatically; plain PostgreSQL does not.
 run(["-c", "grant usage on schema public to service_role; grant all on all tables in schema public to service_role; grant usage,select on all sequences in schema public to service_role;"]);
+if (!process.argv.includes("--seed-only")) {
+  execFileSync(process.execPath, ["scripts/quality/apply-schema-tail.mjs"], { stdio: "inherit" });
+}
 const password = bcrypt.hashSync("QualityTest!123", 10);
 run(["-c", `insert into users(id,name,password_hash,role,university,faculty) values
 ('${ids.member}','Quality Member','${password}','member','早稲田大学','法学部'),

@@ -1,4 +1,4 @@
-import { FormFeedback } from "@/components/form-feedback";
+import { FormFeedback, FormSubmitButton } from "@/components/form-feedback";
 import Link from "next/link";
 import { ArrowRight, LockKeyhole, UserRound } from "lucide-react";
 import { Brand } from "@/components/brand";
@@ -40,7 +40,7 @@ export default async function Login({
           <TimeGreeting />
           <p className="muted">登録した名前とパスワードでログインしてください。</p>
           {error && (
-            <div className="alert">
+            <div className="alert" role="alert">
               {error === "server"
                 ? "データベースへ接続できませんでした。運営担当者に設定の確認を依頼してください。"
                 : error === "rate-limit"
@@ -73,9 +73,9 @@ export default async function Login({
                 />
               </div>
             </label>
-            <button className="primary" type="submit">
+            <FormSubmitButton className="primary">
               ログイン <ArrowRight />
-            </button>
+            </FormSubmitButton>
           </form>
           <div className="divider">
             <span>初めての方</span>

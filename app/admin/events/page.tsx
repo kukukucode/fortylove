@@ -1,4 +1,4 @@
-import { FormFeedback } from "@/components/form-feedback";
+import { FormFeedback, FormSubmitButton } from "@/components/form-feedback";
 import Link from "next/link";
 import { createEvent, deleteEvent } from "@/app/server-actions/event-actions";
 import { db } from "@/lib/db";
@@ -9,6 +9,7 @@ import { toTokyoDatetimeLocal, tokyoDateKey, tokyoParts, tokyoTimeLabel } from "
 import { EVENT_DOCUMENT_MAX_LABEL } from "@/lib/event-document-policy";
 import { visibleDepartment } from "@/lib/profile";
 import { requireAdmin } from "@/lib/server/action-context";
+import { AdminPagination, adminPageRange } from "@/components/admin-pagination";
 
 export const dynamic = "force-dynamic";
 
@@ -25,21 +26,27 @@ const eventDateLabel = (startsAt: string, endsAt: string) => {
 export default async function Events({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string; deleted?: string; updated?: string; error?: string }>;
+  searchParams: Promise<{ view?: string; page?: string; deleted?: string; updated?: string; error?: string }>;
 }) {
   await requireAdmin();
-  const { view: requestedView, deleted, updated, error } = await searchParams;
+  const { view: requestedView, page: requestedPage, deleted, updated, error } = await searchParams;
+  const { page, start, end } = adminPageRange(requestedPage);
   const view = requestedView === "past" ? "past" : "upcoming";
   const now = new Date().toISOString();
   const query = db()
     .from("events")
     .select(
       "id,title,location,starts_at,ends_at,capacity,description,event_type,reservations(id,status,user:users(name,university,faculty,department,grade,line_display_name,tennis_experience,has_racket))",
-    );
-  const { data } =
-    view === "past"
-      ? await query.lt("ends_at", now).order("starts_at", { ascending: false })
-      : await query.gte("ends_at", now).order("starts_at", { ascending: true });
+      { count: "exact" },
+    )
+    .neq("reservations.status", "cancelled")
+    .order("starts_at", { ascending: view === "upcoming" })
+    .order("id")
+    .range(start, end);
+  const { data, count, error: queryError } = await (view === "past"
+    ? query.lt("ends_at", now)
+    : query.gte("ends_at", now));
+  const loadError = page > 1 && queryError?.code === "PGRST103" ? null : queryError;
 
   return (
     <section className="admin-page">
@@ -53,7 +60,7 @@ export default async function Events({
       {deleted && <div className="success-message">イベントを削除しました。</div>}
       {updated && <div className="success-message">イベントの内容を変更しました。</div>}
       {error && (
-        <div className="alert">
+        <div className="alert" role="alert">
           {error === "capacity"
             ? "定員は現在の予約人数より少なくできません。"
             : error === "update" || error === "create"
@@ -106,7 +113,7 @@ export default async function Events({
             <textarea name="description" />
           </label>
           <EventDocumentUploadInput optional />
-          <button className="primary full">予定を作成</button>
+          <FormSubmitButton className="primary full">予定を作成</FormSubmitButton>
         </form>
       </details>
 
@@ -230,14 +237,15 @@ export default async function Events({
             </article>
           );
         })}
-        {!data?.length && (
+        {loadError ? <p className="alert" role="alert">イベント一覧を読み込めませんでした。</p> : !data?.length && (
           <p className="event-status-empty">
             {view === "past"
-              ? "終了済みのイベントはありません。"
-              : "開催予定のイベントはありません。"}
+              ? (page > 1 ? "このページに終了済みイベントはありません。" : "終了済みのイベントはありません。")
+              : (page > 1 ? "このページに開催予定のイベントはありません。" : "開催予定のイベントはありません。")}
           </p>
         )}
       </div>
+      {!loadError && <AdminPagination page={page} total={count ?? 0} label="イベントのページ" href={(next) => `/admin/events?view=${view}&page=${next}`} />}
     </section>
   );
 }

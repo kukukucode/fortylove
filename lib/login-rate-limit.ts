@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { isIP } from "node:net";
 
 export const LOGIN_WINDOW_SECONDS = 10 * 60;
 export const LOGIN_MAX_FAILURES = 5;
@@ -18,6 +19,10 @@ export function loginRateLimitKey(scope: "address" | "identity" | "registration-
     .digest("hex");
 }
 
-export function clientAddress(forwardedFor: string | null, realIp: string | null) {
-  return forwardedFor?.split(",")[0]?.trim() || realIp?.trim() || "unknown";
+export function clientAddress(forwardedFor: string | null, realIp: string | null, vercelIp?: string | null) {
+  for (const value of [vercelIp, forwardedFor, realIp]) {
+    const address = value?.split(",")[0]?.trim();
+    if (address && isIP(address)) return address;
+  }
+  return "unknown";
 }
