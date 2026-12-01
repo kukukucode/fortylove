@@ -16,9 +16,12 @@ export async function POST(request: Request) {
   const input = searchInput.safeParse(await request.json().catch(() => null));
   if (!input.success) return NextResponse.json({ error: "Invalid search" }, { status: 400 });
 
-  // Escape regex metacharacters, then quote that literal for PostgREST's OR grammar.
-  const literal = input.data.query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const quoted = '"' + literal.replace(/[\\"]/g, "\\$&") + '"';
+  // Each escape passes through PostgREST's quoted grammar before reaching the SQL regex.
+  const literal = input.data.query.replace(/[.*+?^${}()|[\]\\"]/g, (character) => {
+    if (character === "\\") return character.repeat(4);
+    return "\\".repeat(character === '"' ? 1 : 2) + character;
+  });
+  const quoted = '"' + literal + '"';
   const { data, error } = await db()
     .from("users")
     .select("id,name,university,faculty,department,grade,instagram_id,line_display_name,tennis_experience,has_racket,approved:membership_applications()")

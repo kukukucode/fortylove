@@ -24,14 +24,14 @@ test("実DB: 会員と管理者のAPI操作を権限で制限する", async ({ p
 test("実DB: 新歓受付の検索は管理者に限定し、入会済みの候補を除外する", async ({ page }) => {
   const id = randomUUID();
   await assertDb(qualityDb.from("users").insert({
-    id, name: "Quality Candidate (50%)", password_hash: "fixture-only",
+    id, name: 'Quality Candidate "Quote" (50%) \\ Sample', password_hash: "fixture-only",
     university: "早稲田大学", faculty: "法学部", role: "member",
   }));
   try {
     await loginAs(page);
     const search = () => page.request.post("/api/admin/membership-candidates", {
       headers: { origin: new URL(page.url()).origin },
-      data: { query: "candidate (50%)" },
+      data: { query: 'candidate "quote" (50%) \\ sample' },
     });
     expect((await search()).status()).toBe(403);
     await page.context().clearCookies();
