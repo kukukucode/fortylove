@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cleanupStaleEventDocumentUploads } from "@/lib/server/event-documents";
+import { hasBearerSecret } from "@/lib/server/monitor-auth";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (!hasBearerSecret(request, process.env.CRON_SECRET)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { hasBearerSecret } from "@/lib/server/monitor-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -7,8 +8,7 @@ const slots = new Set(["early", "midday", "late"]);
 const noStore = { "Cache-Control": "no-store" };
 
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (!hasBearerSecret(request, process.env.CRON_SECRET)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: noStore });
   }
 

@@ -13,10 +13,28 @@ type AvatarUploadResult =
   | { avatarUrl: string; error?: never }
   | { avatarUrl?: never; error: "avatar-type" | "avatar-size" | "avatar-upload" };
 
+function matchesAvatarType(header: Buffer, type: string) {
+  switch (type) {
+    case "image/jpeg":
+      return header[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff;
+    case "image/png":
+      return header.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex"));
+    case "image/gif":
+      return ["GIF87a", "GIF89a"].includes(header.toString("latin1", 0, 6));
+    case "image/webp":
+      return header.toString("latin1", 0, 4) === "RIFF" &&
+        header.toString("latin1", 8, 12) === "WEBP";
+    default:
+      return false;
+  }
+}
+
 export async function uploadAvatar(userId: string, file: File): Promise<AvatarUploadResult> {
   const extension = AVATAR_EXTENSIONS[file.type];
   if (!extension) return { error: "avatar-type" };
   if (file.size > AVATAR_MAX_BYTES) return { error: "avatar-size" };
+  const header = Buffer.from(await file.slice(0, 12).arrayBuffer());
+  if (!matchesAvatarType(header, file.type)) return { error: "avatar-type" };
 
   const client = db();
   const { data: bucket } = await client.storage.getBucket(AVATAR_BUCKET);

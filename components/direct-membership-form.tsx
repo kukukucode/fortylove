@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { registerJoinedMember } from "@/app/actions";
 import { ConfirmSubmitButton } from "./confirm-submit-button";
 import { visibleDepartment } from "@/lib/profile";
@@ -18,24 +18,36 @@ type Candidate = {
   has_racket?: boolean | null;
 };
 
-export function DirectMembershipForm({ users }: { users: Candidate[] }) {
+export function DirectMembershipForm() {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Candidate | null>(null);
-  const results = useMemo(() => {
-    const keyword = query.trim().toLocaleLowerCase("ja");
-    if (!keyword || selected) return [];
-    return users
-      .filter((user) =>
-        [
-          user.name,
-          user.university,
-          user.faculty,
-          visibleDepartment(user.department),
-          user.instagram_id,
-        ].some((value) => value?.toLocaleLowerCase("ja").includes(keyword)),
-      )
-      .slice(0, 8);
-  }, [query, selected, users]);
+  const [search, setSearch] = useState<{ keyword: string; results: Candidate[]; failed?: boolean }>();
+  const keyword = selected ? "" : query.trim();
+  const current = search?.keyword === keyword ? search : undefined;
+  const results = current?.results ?? [];
+  useEffect(() => {
+    if (!keyword) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch("/api/admin/membership-candidates", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: keyword }),
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("Search unavailable");
+        const { candidates } = await response.json() as { candidates: Candidate[] };
+        if (!controller.signal.aborted) setSearch({ keyword, results: candidates });
+      } catch {
+        if (!controller.signal.aborted) setSearch({ keyword, results: [], failed: true });
+      }
+    }, 250);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [keyword]);
 
   return (
     <form action={registerJoinedMember} className="direct-membership-form">
@@ -45,6 +57,7 @@ export function DirectMembershipForm({ users }: { users: Candidate[] }) {
           value={query}
           placeholder="名前・大学・学部・Instagram IDで検索"
           autoComplete="off"
+          maxLength={100}
           onChange={(event) => {
             setQuery(event.target.value);
             setSelected(null);
@@ -74,8 +87,10 @@ export function DirectMembershipForm({ users }: { users: Candidate[] }) {
             ))}
           </div>
         )}
-        {query && !selected && results.length === 0 && (
-          <small>一致する未入会の新歓生がいません</small>
+        {keyword && !results.length && (
+          <small role="status">
+            {!current ? "検索しています…" : current.failed ? "検索に失敗しました。入力を確認してください。" : "一致する未入会の新歓生がいません"}
+          </small>
         )}
       </label>
       {selected && (

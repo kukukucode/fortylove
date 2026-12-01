@@ -2,6 +2,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
+import type { ReactNode } from "react";
+
+export function FormSubmitButton({ children, className }: { children: ReactNode; className?: string }) {
+  const { pending } = useFormStatus();
+  return <button type="submit" className={className} disabled={pending} aria-busy={pending}>{children}</button>;
+}
+
 export function FormFeedback({ successMessage }: { successMessage?: string }) {
   const router = useRouter();
   const { pending } = useFormStatus();

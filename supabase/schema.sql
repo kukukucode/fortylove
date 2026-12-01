@@ -1,3 +1,5 @@
+-- Bootstrap baseline. Apply the remaining migrations listed by
+-- node scripts/quality/apply-schema-tail.mjs --list after this file.
 create extension if not exists pgcrypto;
 create extension if not exists pg_trgm;
 create type user_role as enum ('super_admin', 'admin', 'member');

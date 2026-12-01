@@ -3,7 +3,7 @@
   box-shadow: 0 8px 20px rgba(51, 78, 172, 0.2);
 }
 .primary:hover {
-  background: linear-gradient(135deg, #263f99, #385dc9);
+  background: linear-gradient(135deg, var(--primary-hover), #385dc9);
 }
 .reserve {
   border: 0;
@@ -32,7 +32,7 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
   border-color: transparent;
-  outline: 2px solid rgba(51, 78, 172, 0.48);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
   box-shadow: none;
 }

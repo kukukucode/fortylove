@@ -52,7 +52,7 @@ export function ChatbotWidget({ mode }: { mode: "preview" | "admin" | "member" }
         <ChatbotPreview mode={mode} active={open} onClose={close} />
       </dialog>
       <span className="chatbot-widget-label">
-        {mode === "preview" ? "チャットBotをテスト" : "chatbotはこちら"}
+        {mode === "preview" ? "チャットBotをテスト" : "チャットBotはこちら"}
       </span>
       <button
         ref={trigger}

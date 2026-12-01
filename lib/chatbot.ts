@@ -72,9 +72,7 @@ export type KnowledgeDecision =
 
 export const KNOWLEDGE_THRESHOLDS = {
   medium: 0.38,
-  high: 0.82,
   semanticMedium: 0.68,
-  semanticHigh: 0.88,
 };
 
 export function mergeKnowledgeCandidates(lexical: ChatbotKnowledge[], semantic: ChatbotKnowledge[]) {
@@ -147,16 +145,15 @@ export function rankKnowledgeAnswers(
   const semantic = [...candidates]
     .filter((item) => item.semantic >= KNOWLEDGE_THRESHOLDS.semanticMedium)
     .sort((a, b) => b.semantic - a.semantic || tie(a, b));
-  const fused = (item: (typeof candidates)[number]) =>
-    [lexical, semantic].reduce((sum, list) => {
-      const rank = list.indexOf(item);
-      return sum + (rank < 0 ? 0 : 1 / (60 + rank + 1));
-    }, 0);
+  const scores = new Map<(typeof candidates)[number], number>();
+  for (const list of [lexical, semantic]) {
+    list.forEach((item, rank) => scores.set(item, (scores.get(item) ?? 0) + 1 / (61 + rank)));
+  }
   return candidates.sort(
     (a, b) =>
       Number(normalized === normalizeChatText(b.record.title)) -
         Number(normalized === normalizeChatText(a.record.title)) ||
-      fused(b) - fused(a) ||
+        (scores.get(b) ?? 0) - (scores.get(a) ?? 0) ||
       b.record.priority - a.record.priority ||
       a.record.id.localeCompare(b.record.id),
   );

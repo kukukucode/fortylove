@@ -23,5 +23,7 @@ describe("login rate limit", () => {
     expect(clientAddress("203.0.113.10, 10.0.0.1", null)).toBe("203.0.113.10");
     expect(clientAddress(null, "198.51.100.2")).toBe("198.51.100.2");
     expect(clientAddress(null, null)).toBe("unknown");
+    expect(clientAddress("203.0.113.10", null, "2001:db8::1")).toBe("2001:db8::1");
+    expect(clientAddress("not-an-address", "198.51.100.2")).toBe("198.51.100.2");
   });
 });

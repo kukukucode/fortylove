@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { ClearRegistrationDraft } from "@/components/registration-draft";
+import { TimeGreeting } from "@/components/time-greeting";
 import { SiteFooter } from "@/components/site-footer";
 import { ParticipationCalendar } from "@/components/participation-calendar";
 import { ChatbotWidget } from "@/components/chatbot-widget";
@@ -55,7 +56,7 @@ export default async function Home({
       <section className="welcome">
         <div>
           <p className="eyebrow green">WELCOME BACK</p>
-          <h1>{user.name}さん、こんにちは。</h1>
+          <TimeGreeting name={user.name} />
           <p>参加予定を確認して、次のFortyloveを楽しみましょう。</p>
         </div>
         <div className="mini-court" aria-hidden="true">
@@ -67,13 +68,13 @@ export default async function Home({
       </section>
       <section className="member-content home-content">
         {error === "full" && (
-          <div className="alert">申し訳ございません。定員がいっぱいになってしまっています。</div>
+          <div className="alert" role="alert">申し訳ございません。定員がいっぱいになってしまっています。</div>
         )}
         {error === "reservation" && (
-          <div className="alert">予約を登録できませんでした。もう一度お試しください。</div>
+          <div className="alert" role="alert">予約を登録できませんでした。もう一度お試しください。</div>
         )}
         {error === "cancel-deadline" && (
-          <div className="alert">開始2時間前を過ぎた予定は、画面からキャンセルできません。</div>
+          <div className="alert" role="alert">開始2時間前を過ぎた予定は、画面からキャンセルできません。</div>
         )}
         {reserved && (
           <div className="success-message">参加予約を登録し、カレンダーへ反映しました。</div>
