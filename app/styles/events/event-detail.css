@@ -19,7 +19,7 @@
 .event-detail {
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
-  background: white;
+  background: var(--surface);
 }
 .event-detail-hero {
   position: relative;
@@ -30,12 +30,12 @@
   gap: 24px;
   padding: 30px;
   overflow: hidden;
-  color: #29499f;
-  background: linear-gradient(135deg, #edf1fb, #dce6f8);
+  color: var(--date-ink);
+  background: linear-gradient(135deg, var(--date-start), var(--date-end));
 }
 .event-detail-hero.event {
-  color: #17685d;
-  background: linear-gradient(135deg, #e9f8f5, #d2eee8);
+  color: light-dark(#17685d, var(--success-ink));
+  background: linear-gradient(135deg, light-dark(#e9f8f5, #1e413a), light-dark(#d2eee8, #18352f));
 }
 .event-detail-hero > div {
   position: relative;
@@ -62,7 +62,7 @@
   border: 1px solid rgba(51, 78, 172, 0.18);
   border-radius: 50%;
   color: inherit;
-  background: rgba(255, 255, 255, 0.55);
+  background: light-dark(rgba(255, 255, 255, 0.55), rgb(255 255 255 / 8%));
   backdrop-filter: blur(8px);
 }
 .event-detail-hero > button svg {
@@ -89,7 +89,7 @@
 }
 .event-detail-facts > div {
   padding: 16px;
-  background: #fafbfe;
+  background: light-dark(#fafbfe, var(--subtle-surface));
 }
 .event-detail-facts dt {
   display: flex;
@@ -128,7 +128,7 @@
   padding: 16px;
   border: 1px solid var(--line);
   border-radius: 13px;
-  background: #f8f9fc;
+  background: light-dark(#f8f9fc, var(--subtle-surface));
 }
 .event-detail-document > div {
   display: flex;
@@ -165,7 +165,7 @@
   gap: 20px;
   padding: 18px 30px;
   border-top: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.94);
+  background: var(--header-glass);
   backdrop-filter: blur(16px);
 }
 .event-detail-actions > div {

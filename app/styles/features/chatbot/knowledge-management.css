@@ -3,7 +3,7 @@
   padding: 20px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: white;
+  background: var(--surface);
 }
 .markdown-import-copy {
   display: flex;
@@ -36,9 +36,9 @@
   align-items: center;
   gap: 12px;
   padding: 13px 15px;
-  border: 1px dashed #aebdb5;
+  border: 1px dashed light-dark(#aebdb5, #536680);
   border-radius: 10px;
-  background: #f8faf7;
+  background: light-dark(#f8faf7, var(--subtle-surface));
   cursor: pointer;
 }
 .markdown-file-input > svg {
@@ -79,7 +79,7 @@
   margin: 10px 0 0;
   padding: 13px;
   border-radius: 8px;
-  background: var(--ink);
+  background: var(--inverted-surface);
   color: #dce7e1;
   font:
     12px/1.65 ui-monospace,
@@ -115,7 +115,7 @@
 .knowledge-card {
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: white;
+  background: var(--surface);
 }
 .knowledge-card summary {
   display: flex;
@@ -151,11 +151,11 @@
   font-weight: 800;
 }
 .knowledge-status.active {
-  background: #e8f2ed;
+  background: light-dark(#e8f2ed, var(--selected-surface));
   color: var(--green);
 }
 .knowledge-status.inactive {
-  background: #f0f1ef;
+  background: light-dark(#f0f1ef, var(--subtle-surface));
   color: var(--muted);
 }
 .knowledge-form {
@@ -186,7 +186,7 @@
 .knowledge-empty {
   border: 1px dashed var(--line);
   border-radius: 12px;
-  background: white;
+  background: var(--surface);
 }
 .knowledge-empty small {
   display: block;
@@ -244,7 +244,7 @@
   padding: 8px 13px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: white;
+  background: var(--surface);
   color: var(--ink);
   font: inherit;
   font-weight: 600;

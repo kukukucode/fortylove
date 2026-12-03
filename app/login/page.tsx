@@ -4,6 +4,7 @@ import { ArrowRight, LockKeyhole, UserRound } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { login } from "@/app/actions";
 import { TimeGreeting } from "@/components/time-greeting";
+import { ThemePicker } from "@/components/theme-picker";
 
 export default async function Login({
   searchParams,
@@ -33,8 +34,11 @@ export default async function Login({
       </section>
       <section className="auth-panel">
         <div className="auth-box">
-          <div className="mobile-brand">
-            <Brand />
+          <div className="login-utilities">
+            <div className="mobile-brand">
+              <Brand />
+            </div>
+            <ThemePicker />
           </div>
           <p className="eyebrow green">MEMBER LOGIN</p>
           <TimeGreeting />

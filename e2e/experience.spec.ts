@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { createHmac } from "node:crypto";
 import { expect, test, type BrowserContext } from "@playwright/test";
 
@@ -15,6 +16,59 @@ async function useExperienceSession(context: BrowserContext, id: string) {
 
 test.beforeEach(async ({ context }) => {
   await useExperienceSession(context, "20000000-0000-4000-8000-000000000001");
+});
+
+test("表示テーマは端末設定に追従し、手動選択は会員・管理者画面でも保持する", async ({
+  context,
+  page,
+}, testInfo) => {
+  test.slow();
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.goto("/login");
+  const picker = page.getByRole("combobox", { name: "表示テーマ" });
+  const loginPanel = page.locator(".auth-panel");
+  await expect(picker).toHaveValue("system");
+  await expect(loginPanel).toHaveCSS("background-color", "rgb(27, 36, 51)");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(loginPanel).toHaveCSS("background-color", "rgb(255, 255, 255)");
+
+  await picker.selectOption("dark");
+  await expect(loginPanel).toHaveCSS("background-color", "rgb(27, 36, 51)");
+  await page.reload();
+  await expect(picker).toHaveValue("dark");
+  await expect(loginPanel).toHaveCSS("background-color", "rgb(27, 36, 51)");
+  const { violations } = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+  expect(violations).toEqual([]);
+  await page.screenshot({ path: testInfo.outputPath("dark-login.png") });
+
+  await useExperienceSession(context, "20000000-0000-4000-8000-000000000002");
+  await page.goto("/home");
+  await expect(picker).toHaveValue("dark");
+  await expect(page.locator(".welcome")).toBeVisible();
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(17, 23, 34)");
+  await page.screenshot({ path: testInfo.outputPath("dark-home.png") });
+  await page.goto("/events");
+  await page.locator(".event-gallery-card").first().click();
+  await expect(page.locator(".event-detail")).toHaveCSS("background-color", "rgb(27, 36, 51)");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "チャットを開く" }).click();
+  await expect(page.locator(".chatbot-preview")).toHaveCSS("background-color", "rgb(27, 36, 51)");
+  await page.screenshot({ path: testInfo.outputPath("dark-chat.png") });
+
+  await useExperienceSession(context, "20000000-0000-4000-8000-000000000001");
+  await page.goto("/admin/faqs");
+  await expect(picker).toHaveValue("dark");
+  await expect(page.locator(".faq-admin-card").first()).toHaveCSS("background-color", "rgb(27, 36, 51)");
+  await page.screenshot({ path: testInfo.outputPath("dark-admin.png") });
+
+  await page.emulateMedia({ colorScheme: "dark" });
+  await picker.selectOption("light");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(247, 248, 252)");
+  await picker.selectOption("system");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(17, 23, 34)");
+  await page.reload();
+  await expect(picker).toHaveValue("system");
+  await expect(page.locator("html")).not.toHaveAttribute("data-theme");
 });
 
 test("super_adminの常設チャットで選択肢・追従・入力消去・会話保持", async ({ page }, testInfo) => {

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { AdminNav } from "@/components/admin-nav";
 import { ChatbotWidget } from "@/components/chatbot-widget";
+import { ThemePicker } from "@/components/theme-picker";
 import { db } from "@/lib/db";
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
@@ -17,10 +18,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <AdminNav role={user.role as "admin" | "super_admin"} />
       <main className="admin-main">
         <header className="admin-top">
-          <span>早大Fortylove</span>
-          <span className="admin-user">
-            {user.name} <small>{user.role === "super_admin" ? "最高情報責任者" : "管理者"}</small>
-          </span>
+          <span className="admin-top-title">早大Fortylove</span>
+          <div className="header-controls">
+            <ThemePicker />
+            <span className="admin-user">
+              {user.name} <small>{user.role === "super_admin" ? "最高情報責任者" : "管理者"}</small>
+            </span>
+          </div>
         </header>
         {children}
       </main>

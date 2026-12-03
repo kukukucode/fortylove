@@ -44,7 +44,7 @@ button {
   overflow: hidden;
   padding: 42px 5vw;
   color: white;
-  background: var(--green);
+  background: var(--primary-fill);
   background-image:
     linear-gradient(135deg, rgba(13, 55, 39, 0.35), rgba(25, 107, 73, 0.25)),
     repeating-linear-gradient(
@@ -61,7 +61,7 @@ button {
   aspect-ratio: 1;
   right: -18%;
   bottom: -40%;
-  border: 2px solid rgba(255, 255, 255, 0.18);
+  border: 2px solid light-dark(rgba(255, 255, 255, 0.18), rgb(255 255 255 / 5%));
   border-radius: 50%;
 }
 .auth-message {
@@ -122,7 +122,7 @@ button {
   display: grid;
   place-items: center;
   padding: 48px;
-  background: white;
+  background: var(--surface);
 }
 .auth-box {
   width: min(420px, 100%);
@@ -156,7 +156,7 @@ label {
   top: 50%;
   width: 18px;
   transform: translateY(-50%);
-  color: #87918c;
+  color: light-dark(#87918c, #a1afc3);
 }
 .input-wrap input {
   padding-left: 44px;
@@ -166,10 +166,16 @@ select,
 textarea {
   width: 100%;
   padding: 14px 15px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-line);
   border-radius: 10px;
-  background: white;
+  background: var(--surface);
+  color: var(--ink);
   outline: none;
+}
+input::placeholder,
+textarea::placeholder {
+  color: light-dark(#757575, #a1afc3);
+  opacity: 1;
 }
 input:focus,
 select:focus,
@@ -192,7 +198,7 @@ textarea:focus {
   border: 0;
 }
 .primary {
-  background: var(--green);
+  background: var(--primary-fill);
   color: white;
 }
 .primary:hover {
@@ -203,22 +209,22 @@ textarea:focus {
   width: 18px;
 }
 .secondary {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
 }
 .dark {
-  background: var(--ink);
+  background: var(--inverted-surface);
   color: white;
 }
 .danger {
-  background: #fff0ef;
+  background: var(--danger-surface);
   color: var(--danger);
 }
 .divider {
   display: flex;
   align-items: center;
   gap: 12px;
-  color: #9aa39f;
+  color: light-dark(#9aa39f, #a1afc3);
   font-size: 12px;
   margin: 28px 0 18px;
 }
@@ -231,7 +237,7 @@ textarea:focus {
 }
 .help {
   text-align: center;
-  color: #8d9691;
+  color: light-dark(#8d9691, #a1afc3);
   font-size: 11px;
   margin-top: 24px;
 }
@@ -240,8 +246,8 @@ textarea:focus {
 }
 .alert {
   padding: 12px 14px;
-  background: #fff2ee;
-  color: #a84235;
+  background: light-dark(#fff2ee, #3e282e);
+  color: light-dark(#a84235, #ffb3ad);
   border-radius: 8px;
   font-size: 13px;
   margin: 18px 0;
@@ -256,7 +262,7 @@ textarea:focus {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: white;
+  background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
 .form-page > header > a {
@@ -267,7 +273,7 @@ textarea:focus {
 .form-card {
   width: min(760px, calc(100% - 32px));
   margin: 48px auto;
-  background: white;
+  background: var(--surface);
   padding: 44px;
   border-radius: 18px;
   border: 1px solid var(--line);
@@ -295,7 +301,7 @@ textarea:focus {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: white;
+  background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
 .avatar {
@@ -304,7 +310,7 @@ textarea:focus {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--ink);
+  background: var(--inverted-surface);
   color: white;
   font-weight: 700;
 }
@@ -314,7 +320,7 @@ textarea:focus {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: var(--ink);
+  background: var(--inverted-surface);
   color: white;
   overflow: hidden;
 }
@@ -386,7 +392,7 @@ textarea:focus {
   grid-template-columns: 90px 1fr auto;
   gap: 24px;
   align-items: center;
-  background: white;
+  background: var(--surface);
   padding: 20px 24px;
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -437,11 +443,11 @@ textarea:focus {
 .reserve {
   border: 0;
   background: var(--lime);
-  color: var(--ink);
+  color: var(--on-teal);
 }
 .booked {
-  background: #eaf4ef;
-  border: 1px solid #bdd8ca;
+  background: light-dark(#eaf4ef, #24374a);
+  border: 1px solid light-dark(#bdd8ca, #37536b);
   color: var(--green);
 }
 .join-card {
@@ -451,6 +457,7 @@ textarea:focus {
   align-items: center;
   gap: 22px;
   background: var(--lime);
+  color: var(--on-teal);
   padding: 28px;
   border-radius: 16px;
 }
@@ -460,7 +467,7 @@ textarea:focus {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--ink);
+  background: var(--inverted-surface);
   color: var(--lime);
 }
 .join-card h2 {
@@ -478,7 +485,7 @@ textarea:focus {
 .profile-card {
   width: min(600px, calc(100% - 32px));
   margin: 60px auto;
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 18px;
   padding: 38px;
@@ -492,6 +499,7 @@ textarea:focus {
   margin: auto;
   border-radius: 50%;
   background: var(--lime);
+  color: var(--on-teal);
   font-size: 28px;
   font-weight: 800;
 }
@@ -522,13 +530,13 @@ textarea:focus {
   min-height: 100vh;
   display: grid;
   grid-template-columns: 240px 1fr;
-  background: #f5f6f2;
+  background: light-dark(#f5f6f2, var(--cream));
 }
 .admin-nav {
   position: sticky;
   top: 0;
   height: 100vh;
-  background: var(--ink);
+  background: var(--inverted-surface);
   color: white;
   padding: 28px 22px;
   display: flex;
@@ -568,7 +576,7 @@ textarea:focus {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: white;
+  background: var(--surface);
   border-bottom: 1px solid var(--line);
   font-size: 13px;
   font-weight: 700;
@@ -580,7 +588,7 @@ textarea:focus {
 }
 .admin-user small {
   padding: 4px 7px;
-  background: #eaf4ef;
+  background: light-dark(#eaf4ef, #24374a);
   color: var(--green);
   border-radius: 5px;
 }
@@ -603,7 +611,7 @@ textarea:focus {
   color: var(--muted);
 }
 .stat {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 12px 18px;
@@ -617,7 +625,7 @@ textarea:focus {
 .filters {
   display: flex;
   gap: 10px;
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   padding: 14px;
   border-radius: 12px;
@@ -645,7 +653,7 @@ textarea:focus {
   width: auto;
 }
 .table-wrap {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   overflow: auto;
@@ -659,14 +667,14 @@ th,
 td {
   text-align: left;
   padding: 16px 18px;
-  border-bottom: 1px solid #eef0ed;
+  border-bottom: 1px solid light-dark(#eef0ed, var(--divider));
   font-size: 13px;
 }
 th {
   font-size: 11px;
   letter-spacing: 0.08em;
   color: var(--muted);
-  background: #fafbf9;
+  background: var(--subtle-surface);
 }
 td small {
   display: block;
@@ -685,7 +693,7 @@ td small {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #edf5d7;
+  background: light-dark(#edf5d7, #2b4033);
   font-style: normal;
 }
 .empty {
@@ -699,14 +707,14 @@ td small {
 .table-action {
   margin-left: 7px;
   border: 0;
-  background: var(--ink);
+  background: var(--inverted-surface);
   color: white;
   padding: 8px 11px;
   border-radius: 6px;
 }
 .create-panel,
 .settings-card {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 20px;
@@ -729,7 +737,7 @@ textarea {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 20px;
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 20px;
@@ -846,7 +854,7 @@ textarea {
     height: 72px;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    background: white;
+    background: var(--surface);
     border-top: 1px solid var(--line);
   }
   .bottom-nav a {

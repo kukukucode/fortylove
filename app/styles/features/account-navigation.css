@@ -42,7 +42,7 @@
   right: 0;
   width: 220px;
   padding: 8px;
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   box-shadow: 0 14px 35px #17251f24;
@@ -99,7 +99,7 @@
   gap: 8px;
   padding: 10px 20px;
   border-bottom: 1px solid var(--line);
-  background: #fffffff2;
+  background: var(--header-glass);
   backdrop-filter: blur(10px);
 }
 .member-tabs a {
@@ -115,7 +115,7 @@
 .member-tabs a:hover,
 .member-tabs a.active {
   color: var(--green);
-  background: #eaf1ec;
+  background: var(--selected-surface);
 }
 .member-tabs svg {
   width: 17px;
@@ -138,7 +138,7 @@
     height: 38px;
     padding: 0;
     border-radius: 50%;
-    background: var(--ink);
+    background: var(--inverted-surface);
   }
   .user-menu-panel {
     width: min(260px, calc(100vw - 32px));
@@ -220,7 +220,7 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     border: 0;
-    background: #202b43;
+    background: var(--admin-nav-surface);
     color: white;
   }
   .admin-menu-dialog[open] {

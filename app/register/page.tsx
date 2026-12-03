@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Brand } from "@/components/brand";
 import { UniversityFields } from "@/components/university-fields";
 import { RegistrationDraftKeeper } from "@/components/registration-draft";
+import { ThemePicker } from "@/components/theme-picker";
 import { register } from "@/app/actions";
 import { db } from "@/lib/db";
 
@@ -21,7 +22,10 @@ export default async function Register({
   if (!recruitingOpen)
     return (
       <main className="registration-closed">
-        <Brand />
+        <div className="registration-closed-header">
+          <Brand />
+          <ThemePicker />
+        </div>
         <div className="closed-orbit" aria-hidden="true">
           ♡
         </div>
@@ -37,7 +41,10 @@ export default async function Register({
     <main className="form-page">
       <header>
         <Brand />
-        <Link href="/login">ログインへ</Link>
+        <div className="header-controls">
+          <ThemePicker />
+          <Link href="/login">ログインへ</Link>
+        </div>
       </header>
       <section className="form-card">
         <p className="eyebrow green">EXPERIENCE Fortylove</p>

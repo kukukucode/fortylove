@@ -1,19 +1,15 @@
 /* Shared feedback, motion, and interaction states. */
-:root {
-  --surface-shadow: 0 6px 30px #17251f08;
-  --muted: #56655d;
-}
 .auth-box .divider,
 .auth-box .help {
-  color: #59675f;
+  color: light-dark(#59675f, var(--muted));
 }
 .calendar-events time,
 .calendar-event-location {
-  color: #3f6654;
+  color: light-dark(#3f6654, var(--success-ink));
   opacity: 1;
 }
 .site-footer .social-link-disabled small {
-  color: #b3c4ba;
+  color: light-dark(#b3c4ba, #8190a5);
 }
 .site-footer .social-link-disabled {
   opacity: 1;
@@ -27,7 +23,7 @@
   line-height: 1.45;
 }
 :focus-visible {
-  outline: 3px solid #558773;
+  outline: 3px solid var(--focus-ring);
   outline-offset: 4px;
 }
 button:disabled {
@@ -64,7 +60,7 @@ button:disabled {
 .chatbot-reference-panel,
 .chatbot-email-panel {
   box-shadow: var(--surface-shadow);
-  border-color: #dfe6de;
+  border-color: light-dark(#dfe6de, var(--line));
   border-radius: 18px;
 }
 .primary,
@@ -95,7 +91,7 @@ details[open] > :not(summary) {
 .navigation-progress > span {
   display: block;
   height: 3px;
-  background: linear-gradient(90deg, var(--green), var(--lime));
+  background: linear-gradient(90deg, var(--primary-fill), var(--lime));
   animation: progress-slide 1.2s ease-in-out infinite;
   transform-origin: left;
 }
@@ -105,7 +101,7 @@ details[open] > :not(summary) {
   margin: 12px auto;
   padding: 8px 16px;
   border-radius: 30px;
-  background: var(--ink);
+  background: var(--inverted-surface);
   color: white;
   font-size: 12px;
   box-shadow: 0 5px 20px #17251f20;
@@ -122,7 +118,7 @@ details[open] > :not(summary) {
   content: "";
   width: 14px;
   height: 14px;
-  border: 2px solid #d8e5da;
+  border: 2px solid light-dark(#d8e5da, var(--line));
   border-top-color: var(--green);
   border-radius: 50%;
   animation: loading-spin 0.8s linear infinite;
@@ -151,7 +147,7 @@ form:has(> .form-pending) > button {
   justify-content: center;
   padding: 48px 24px;
   text-align: center;
-  background: radial-gradient(circle at 50% 40%, #e0ecd5, #f8f7f0 65%);
+  background: radial-gradient(circle at 50% 40%, light-dark(#e0ecd5, #243d38), light-dark(#f8f7f0, var(--cream)) 65%);
 }
 .registration-closed h1 {
   font-size: clamp(24px, 4vw, 42px);
@@ -170,11 +166,11 @@ form:has(> .form-pending) > button {
   place-items: center;
   width: 90px;
   height: 90px;
-  border: 1px solid #b9d0b6;
+  border: 1px solid light-dark(#b9d0b6, #3e6258);
   border-radius: 50%;
   color: var(--green);
   font-size: 48px;
-  background: #ffffff90;
+  background: light-dark(#ffffff90, var(--surface));
 }
 .chatbot-widget-dialog {
   position: fixed;
@@ -270,9 +266,9 @@ form:has(> .form-pending) > button {
   margin: 6px 0 0;
 }
 .general-answer-button {
-  border: 1px solid #b7cbbb;
+  border: 1px solid light-dark(#b7cbbb, #435770);
   color: var(--green);
-  background: #f3f7ed;
+  background: light-dark(#f3f7ed, var(--subtle-surface));
   border-radius: 10px;
   padding: 10px;
   margin-top: 12px;
@@ -283,7 +279,7 @@ form:has(> .form-pending) > button {
   top: -4px;
   right: -5px;
   background: var(--lime);
-  color: var(--ink);
+  color: var(--on-teal);
   border-radius: 5px;
   padding: 3px 5px;
   font-size: 9px;
@@ -296,7 +292,7 @@ form:has(> .form-pending) > button {
   border-radius: 30px;
   border: 0;
   padding: 3px;
-  background: #cbd1cc;
+  background: light-dark(#cbd1cc, #546276);
 }
 .access-switch[aria-checked="true"] {
   background: #36815c;
@@ -306,7 +302,7 @@ form:has(> .form-pending) > button {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: white;
+  background: var(--surface);
   box-shadow: 0 2px 5px #0002;
   transition: transform 0.2s;
 }
@@ -317,7 +313,7 @@ form:has(> .form-pending) > button {
   border: 1px solid var(--line);
   padding: 24px;
   border-radius: 18px;
-  background: white;
+  background: var(--surface);
   margin: 24px 0;
   box-shadow: var(--surface-shadow);
 }
@@ -335,16 +331,16 @@ form:has(> .form-pending) > button {
 }
 .import-drop {
   position: relative;
-  border: 1px dashed #9db49d;
+  border: 1px dashed light-dark(#9db49d, #526884);
   border-radius: 14px;
-  background: #f6f9f1;
+  background: light-dark(#f6f9f1, var(--subtle-surface));
   text-align: center;
   padding: 26px 18px;
   place-items: center;
   cursor: pointer;
 }
 .import-drop.dragging {
-  background: #e4efd8;
+  background: light-dark(#e4efd8, var(--selected-surface));
   border-color: var(--green);
 }
 .import-drop:focus-within {
@@ -402,7 +398,7 @@ form:has(> .form-pending) > button {
   min-height: 36px;
   border: 1px solid var(--line);
   border-radius: 9px;
-  background: #f5f8f1;
+  background: light-dark(#f5f8f1, var(--subtle-surface));
   color: var(--green);
   padding: 6px;
   font-size: 11px;
@@ -418,7 +414,7 @@ form:has(> .form-pending) > button {
 }
 .faq-admin-card.lifted {
   border: 2px solid var(--green);
-  background: #f6faef;
+  background: light-dark(#f6faef, var(--subtle-surface));
   box-shadow: 0 12px 30px #17251f20;
 }
 .faq-admin-card summary {
@@ -465,7 +461,7 @@ form:has(> .form-pending) > button {
 }
 @media (hover: hover) {
   .event-card:hover {
-    border-color: #aebfaf;
+    border-color: light-dark(#aebfaf, #5a7293);
     box-shadow: 0 10px 32px #17251f0d;
   }
 }

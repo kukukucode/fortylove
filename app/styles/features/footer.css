@@ -2,7 +2,7 @@
 .site-footer {
   margin-top: 56px;
   padding: 50px max(24px, calc((100vw - 1120px) / 2)) 24px;
-  background: var(--ink);
+  background: var(--inverted-surface);
   color: white;
 }
 .member-shell {
@@ -92,7 +92,7 @@
   flex: 0 0 42px;
   place-items: center;
   border-radius: 12px;
-  color: var(--ink);
+  color: var(--on-teal);
   background: var(--lime);
   font-size: 18px;
   font-weight: 800;
@@ -101,7 +101,7 @@
   width: 22px;
 }
 .social-x {
-  background: var(--ink);
+  background: var(--inverted-surface);
   color: var(--lime);
 }
 .footer-bottom {

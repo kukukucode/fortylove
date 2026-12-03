@@ -2,7 +2,7 @@
   padding: 20px;
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: white;
+  background: var(--surface);
 }
 .chatbot-sources h2 {
   margin: 0 0 18px;
@@ -13,7 +13,7 @@
   align-items: center;
   gap: 12px;
   padding: 14px 0;
-  border-top: 1px solid #edf0ed;
+  border-top: 1px solid var(--divider);
 }
 .chatbot-sources > div svg {
   width: 20px;
@@ -43,7 +43,7 @@
   padding: 20px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: white;
+  background: var(--surface);
 }
 .chatbot-status-panel h2 {
   margin: 9px 0 4px;
@@ -68,7 +68,7 @@
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: white;
+  background: var(--surface);
 }
 .chatbot-access-heading {
   display: flex;
@@ -96,7 +96,7 @@
   gap: 13px;
   align-items: center;
   padding: 16px 20px;
-  border-top: 1px solid #edf0ed;
+  border-top: 1px solid var(--divider);
 }
 .chatbot-access-row:first-of-type {
   border-top: 0;
@@ -107,7 +107,7 @@
   height: 38px;
   place-items: center;
   border-radius: 10px;
-  background: #edf4f0;
+  background: light-dark(#edf4f0, var(--selected-surface));
   color: var(--green);
 }
 .chatbot-access-icon svg {
@@ -130,7 +130,7 @@
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: white;
+  background: var(--surface);
 }
 .chatbot-reference-grid {
   display: grid;
@@ -164,7 +164,7 @@
   padding: 9px 10px;
   border: 1px solid var(--line);
   border-radius: 9px;
-  background: #fafbf9;
+  background: var(--subtle-surface);
   cursor: pointer;
 }
 .chatbot-reference-form input {
@@ -196,7 +196,7 @@
   padding: 20px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: white;
+  background: var(--surface);
 }
 .chatbot-email-copy {
   display: flex;

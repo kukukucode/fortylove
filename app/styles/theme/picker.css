@@ -1,0 +1,96 @@
+.header-controls,
+.registration-closed-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.registration-closed-header {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.form-page > header .header-controls > a {
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.login-utilities {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.login-utilities .mobile-brand {
+  margin: 0;
+}
+
+.login-utilities .theme-picker {
+  margin-left: auto;
+}
+
+.theme-picker {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  color: var(--muted);
+}
+
+.theme-picker select {
+  width: auto;
+  min-height: 36px;
+  padding: 6px 26px 6px 28px;
+  appearance: none;
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.theme-picker-icon,
+.theme-picker-chevron {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+}
+
+.theme-picker-icon {
+  left: 8px;
+}
+
+.theme-picker-chevron {
+  right: 8px;
+}
+
+@media (max-width: 800px) {
+  .login-utilities {
+    margin-bottom: 36px;
+  }
+
+  .theme-picker select {
+    min-height: 44px;
+  }
+
+  .admin-top-title {
+    display: none;
+  }
+
+  .admin-top .header-controls {
+    width: 100%;
+    min-width: 0;
+    justify-content: space-between;
+  }
+
+  .admin-top .admin-user {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 3px;
+    overflow-wrap: anywhere;
+  }
+}

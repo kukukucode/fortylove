@@ -31,6 +31,7 @@ import "./styles/events/event-gallery.css";
 import "./styles/events/event-detail.css";
 import "./styles/events/responsive.css";
 import "./styles/loading.css";
+import "./styles/theme/picker.css";
 import { NavigationFeedback } from "@/components/navigation-feedback";
 
 export const metadata: Metadata = {
@@ -40,7 +41,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ja">
+    <html lang="ja" suppressHydrationWarning>
+      <head>
+        {/* Read the saved preference before first paint. */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+        <script src="/theme.js" />
+      </head>
       <body>
         <NavigationFeedback />
         {children}

@@ -1,5 +1,5 @@
 .primary {
-  background: linear-gradient(135deg, var(--green), #4266d0);
+  background: linear-gradient(135deg, var(--primary-fill), #4266d0);
   box-shadow: 0 8px 20px rgba(51, 78, 172, 0.2);
 }
 .primary:hover {
@@ -8,17 +8,17 @@
 .reserve {
   border: 0;
   background: var(--lime);
-  color: #12363a;
+  color: var(--on-teal);
   box-shadow: 0 8px 18px rgba(0, 194, 168, 0.2);
 }
 .booked {
-  border-color: #b9e8df;
-  background: #e9fbf7;
-  color: #087968;
+  border-color: light-dark(#b9e8df, #306357);
+  background: var(--success-surface);
+  color: var(--success-ink);
 }
 .success-message {
-  background: #e9fbf7;
-  color: #087968;
+  background: var(--success-surface);
+  color: var(--success-ink);
 }
 
 input:focus,

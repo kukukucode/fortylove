@@ -30,7 +30,7 @@
 .faq-item {
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: white;
+  background: var(--surface);
 }
 .faq-item summary {
   cursor: pointer;
@@ -63,7 +63,7 @@
   padding: 18px 20px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: white;
+  background: var(--surface);
 }
 .faq-question-panel summary {
   cursor: pointer;
@@ -86,7 +86,7 @@
   padding: 20px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: white;
+  background: var(--surface);
 }
 .faq-inbox-heading {
   display: flex;
@@ -108,9 +108,9 @@
 }
 .faq-inbox-list > article {
   padding: 16px;
-  border: 1px solid #e7ebe8;
+  border: 1px solid light-dark(#e7ebe8, var(--line));
   border-radius: 10px;
-  background: #fafbf9;
+  background: var(--subtle-surface);
 }
 .faq-submission-meta {
   display: flex;
@@ -130,7 +130,7 @@
   padding: 20px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: white;
+  background: var(--surface);
 }
 .faq-admin-form {
   display: grid;
@@ -173,7 +173,7 @@
   gap: 7px;
   padding: 7px 9px 7px 12px;
   border-radius: 999px;
-  background: #eaf1ec;
+  background: var(--selected-surface);
   color: var(--green);
   font-size: 12px;
   font-weight: 700;
@@ -189,7 +189,7 @@
   place-items: center;
   border: 0;
   border-radius: 50%;
-  background: #ffffffaa;
+  background: light-dark(#ffffffaa, var(--surface));
   color: var(--danger);
 }
 
