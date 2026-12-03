@@ -6,9 +6,9 @@
   gap: 14px;
   margin-bottom: 20px;
   padding: 15px 17px;
-  border: 1px solid #c9d8d0;
+  border: 1px solid light-dark(#c9d8d0, var(--line));
   border-radius: 12px;
-  background: #edf4f0;
+  background: light-dark(#edf4f0, var(--selected-surface));
 }
 .chatbot-draft-banner strong {
   display: block;
@@ -26,7 +26,7 @@
   flex: 0 0 42px;
   place-items: center;
   border-radius: 12px;
-  background: var(--green);
+  background: var(--primary-fill);
   color: white;
 }
 .chatbot-icon svg {
@@ -42,7 +42,7 @@
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: white;
+  background: var(--surface);
 }
 .chatbot-preview > header {
   display: flex;
@@ -78,7 +78,7 @@
   place-items: center;
   border: 0;
   border-radius: 9px;
-  background: #eff2ef;
+  background: light-dark(#eff2ef, var(--cream));
   color: var(--ink);
 }
 .chatbot-close svg {
@@ -91,7 +91,7 @@
   gap: 12px;
   padding: 10px 18px;
   border-bottom: 1px solid var(--line);
-  background: #fbfcfa;
+  background: light-dark(#fbfcfa, var(--subtle-surface));
 }
 .chatbot-test-audience > span {
   color: var(--muted);
@@ -106,14 +106,14 @@
   padding: 6px 10px;
   border: 1px solid var(--line);
   border-radius: 7px;
-  background: white;
+  background: var(--surface);
   color: var(--muted);
   font-size: 11px;
   font-weight: 700;
 }
 .chatbot-test-audience button.active {
   border-color: var(--green);
-  background: var(--green);
+  background: var(--primary-fill);
   color: white;
 }
 .chatbot-messages {
@@ -126,7 +126,7 @@
   overflow-anchor: none;
   padding: 22px;
   scroll-behavior: smooth;
-  background: #f7f8f5;
+  background: light-dark(#f7f8f5, var(--subtle-surface));
 }
 .chat-message {
   width: fit-content;
@@ -151,12 +151,12 @@
   align-self: flex-start;
   border: 1px solid var(--line);
   border-bottom-left-radius: 4px;
-  background: white;
+  background: var(--surface);
 }
 .chat-message.user {
   align-self: flex-end;
   border-bottom-right-radius: 4px;
-  background: var(--green);
+  background: var(--primary-fill);
   color: white;
 }
 .chatbot-choice-list {
@@ -175,7 +175,7 @@
   padding: 9px 11px;
   border: 1px solid var(--line);
   border-radius: 9px;
-  background: #fbfcfa;
+  background: light-dark(#fbfcfa, var(--subtle-surface));
   color: var(--ink);
   text-align: left;
   font-size: 12px;
@@ -183,7 +183,7 @@
 }
 .chatbot-choice-list button:hover {
   border-color: var(--green);
-  background: #edf4f0;
+  background: light-dark(#edf4f0, var(--selected-surface));
 }
 .chatbot-choice-list button:disabled {
   cursor: not-allowed;
@@ -224,13 +224,13 @@
   padding: 9px 12px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: white;
+  background: var(--surface);
   color: var(--ink);
   font-weight: 700;
 }
 .escalation-choice button:first-child {
   border-color: var(--green);
-  background: var(--green);
+  background: var(--primary-fill);
   color: white;
 }
 .escalation-choice button:disabled {
@@ -255,7 +255,7 @@
   place-items: center;
   border: 0;
   border-radius: 10px;
-  background: var(--green);
+  background: var(--primary-fill);
   color: white;
 }
 .chatbot-preview > form button:disabled {

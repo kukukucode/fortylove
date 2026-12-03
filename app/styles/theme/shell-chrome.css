@@ -1,6 +1,6 @@
 .member-header,
 .admin-top {
-  border-color: rgba(229, 231, 235, 0.82);
-  background: rgba(255, 255, 255, 0.88);
+  border-color: light-dark(rgba(229, 231, 235, 0.82), var(--line));
+  background: var(--header-glass);
   backdrop-filter: blur(18px);
 }

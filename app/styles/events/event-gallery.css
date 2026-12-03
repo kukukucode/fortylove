@@ -11,7 +11,7 @@
   border: 1px solid var(--line);
   border-radius: 20px;
   color: var(--ink);
-  background: white;
+  background: var(--surface);
   box-shadow: var(--surface-shadow);
   text-align: left;
   transition:
@@ -20,7 +20,7 @@
     border-color 0.25s ease;
 }
 .event-gallery-card:hover {
-  border-color: #bfc9e9;
+  border-color: light-dark(#bfc9e9, #5a7293);
   transform: translateY(-5px);
   box-shadow: 0 24px 56px rgba(51, 78, 172, 0.14);
 }
@@ -31,12 +31,12 @@
   justify-content: space-between;
   padding: 18px;
   overflow: hidden;
-  color: #29499f;
-  background: linear-gradient(135deg, #edf1fb, #dce6f8);
+  color: var(--date-ink);
+  background: linear-gradient(135deg, var(--date-start), var(--date-end));
 }
 .event-card-visual.event {
-  color: #17685d;
-  background: linear-gradient(135deg, #e9f8f5, #d2eee8);
+  color: light-dark(#17685d, var(--success-ink));
+  background: linear-gradient(135deg, light-dark(#e9f8f5, #1e413a), light-dark(#d2eee8, #18352f));
 }
 .event-type-chip {
   position: relative;
@@ -45,7 +45,7 @@
   padding: 6px 10px;
   border: 1px solid currentColor;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.5);
+  background: light-dark(rgba(255, 255, 255, 0.5), rgb(255 255 255 / 8%));
   color: inherit;
   font-size: 11px;
   font-weight: 700;
@@ -134,13 +134,13 @@
 .event-card-footer > small {
   padding: 5px 8px;
   border-radius: 999px;
-  color: #087968;
-  background: #e9fbf7;
+  color: var(--success-ink);
+  background: var(--success-surface);
   font-weight: 700;
 }
 .event-card-footer > small.full {
-  color: #9a4c18;
-  background: #fff1dd;
+  color: light-dark(#9a4c18, #ffc486);
+  background: light-dark(#fff1dd, #3d2c22);
 }
 .event-card-footer > span {
   display: flex;
@@ -155,9 +155,9 @@
 }
 .event-gallery-empty {
   padding: 70px 24px;
-  border: 1px dashed #c7cfe7;
+  border: 1px dashed light-dark(#c7cfe7, #4e6382);
   border-radius: 20px;
-  background: white;
+  background: var(--surface);
   text-align: center;
 }
 .event-gallery-empty > svg {

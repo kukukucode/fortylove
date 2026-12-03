@@ -1,16 +1,46 @@
 :root {
-  --ink: #1f2937;
-  --green: #334eac;
-  --primary-hover: #263f99;
-  --focus-ring: #3761ba;
+  color-scheme: light dark;
+  --ink: light-dark(#1f2937, #edf2fa);
+  --muted: light-dark(#4b5563, #b2bfd2);
+  --cream: light-dark(#f7f8fc, #111722);
+  --surface: light-dark(#fff, #1b2433);
+  --line: light-dark(#e5e7eb, #374459);
+  --control-line: light-dark(#e5e7eb, #62728b);
+  --divider: light-dark(#edf0ed, #303b4c);
+  --subtle-surface: light-dark(#fafbf9, #202a3a);
+  --selected-surface: light-dark(#eaf1ec, #27354b);
+  --header-glass: light-dark(rgb(255 255 255 / 94%), rgb(22 31 45 / 96%));
+  --inverted-surface: #1f2937;
+  --admin-nav-surface: light-dark(#202b43, #151e2d);
+  --green: light-dark(#334eac, #a8bcff);
+  --primary-fill: #334eac;
+  --primary-hover: light-dark(#263f99, #3654aa);
+  --focus-ring: light-dark(#3761ba, #9db9ff);
   --lime: #00c2a8;
-  --cream: #f7f8fc;
-  --line: #e5e7eb;
-  --muted: #4b5563;
-  --white: #fff;
-  --danger: #b94747;
-  --surface-shadow: 0 18px 45px rgba(51, 78, 172, 0.08);
-  --strong-shadow: 0 24px 70px rgba(31, 41, 55, 0.18);
+  --on-teal: #12363a;
+  --danger: light-dark(#b94747, #ffb3ad);
+  --danger-surface: light-dark(#fff0ef, #3e282e);
+  --success-ink: light-dark(#087968, #8ee1cb);
+  --success-surface: light-dark(#e9fbf7, #183830);
+  --hero-ink: light-dark(#243451, #e6efff);
+  --hero-muted: light-dark(#52617a, #b8c8e2);
+  --hero-glow: light-dark(#dceafb, #203d54);
+  --hero-midpoint: light-dark(#e7edf9, #202e46);
+  --hero-base: light-dark(#f1f4fb, #1a2537);
+  --court-line: light-dark(rgb(51 78 172 / 22%), rgb(171 198 247 / 26%));
+  --date-ink: light-dark(#29499f, #b7c9ff);
+  --date-start: light-dark(#edf1fb, #283957);
+  --date-end: light-dark(#dce6f8, #21314d);
+  --surface-shadow: 0 18px 45px light-dark(rgb(51 78 172 / 8%), rgb(0 0 0 / 18%));
+  --strong-shadow: 0 24px 70px light-dark(rgb(31 41 55 / 18%), rgb(0 0 0 / 44%));
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 body {

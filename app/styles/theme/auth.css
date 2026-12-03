@@ -1,20 +1,20 @@
 .auth-art {
-  color: #243451;
-  background: #e8eef9;
+  color: var(--hero-ink);
+  background: light-dark(#e8eef9, #182437);
   background-image:
     radial-gradient(circle at 78% 20%, rgba(0, 194, 168, 0.14), transparent 26%),
     repeating-linear-gradient(
       90deg,
       transparent 0,
       transparent calc(25% - 1px),
-      rgba(51, 78, 172, 0.06) 25%
+      light-dark(rgba(51, 78, 172, 0.06), rgb(171 198 247 / 7%)) 25%
     );
 }
 .auth-art::after {
-  border-color: rgba(51, 78, 172, 0.13);
+  border-color: light-dark(rgba(51, 78, 172, 0.13), rgb(171 198 247 / 17%));
 }
 .auth-message > p:last-child {
-  color: #52617a;
+  color: var(--hero-muted);
 }
 .auth-art .ball {
   overflow: hidden;

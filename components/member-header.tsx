@@ -1,5 +1,6 @@
 import { Brand } from "./brand";
 import { MemberNav } from "./member-nav";
+import { ThemePicker } from "./theme-picker";
 import { UserMenu } from "./user-menu";
 
 export function MemberHeader({
@@ -15,7 +16,10 @@ export function MemberHeader({
     <>
       <header className="member-header">
         <Brand />
-        <UserMenu name={name} avatarUrl={avatarUrl} />
+        <div className="header-controls">
+          <ThemePicker />
+          <UserMenu name={name} avatarUrl={avatarUrl} />
+        </div>
       </header>
       <MemberNav active={active} />
     </>

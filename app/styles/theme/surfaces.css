@@ -13,12 +13,12 @@
 }
 
 .admin-nav {
-  background: #202b43;
+  background: var(--admin-nav-surface);
 }
 .site-footer {
   color: var(--ink);
-  border-top: 1px solid #dfe4ec;
-  background: #eef2f7;
+  border-top: 1px solid light-dark(#dfe4ec, var(--line));
+  background: light-dark(#eef2f7, #151e2d);
 }
 .footer-brand > strong,
 .footer-nav strong,
@@ -42,14 +42,14 @@
 }
 .social-links > a,
 .social-link-disabled {
-  border-color: #d7dde7;
-  background: rgba(255, 255, 255, 0.72);
+  border-color: light-dark(#d7dde7, var(--line));
+  background: light-dark(rgba(255, 255, 255, 0.72), var(--surface));
 }
 .social-links > a:hover {
-  border-color: #aebada;
+  border-color: light-dark(#aebada, #5a7293);
 }
 .footer-bottom {
-  border-top-color: #d7dde7;
+  border-top-color: light-dark(#d7dde7, var(--line));
 }
 .social-mark {
   background: #50c8b7;

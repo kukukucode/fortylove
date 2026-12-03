@@ -1,9 +1,9 @@
 .events-hero {
   padding: clamp(52px, 7vw, 78px) max(24px, calc((100vw - 1120px) / 2));
-  color: #243451;
+  color: var(--hero-ink);
   background:
     radial-gradient(circle at 80% 30%, rgba(0, 194, 168, 0.15), transparent 25%),
-    linear-gradient(125deg, #f1f4fb, #e4ebf8 62%, #dae8f8);
+    linear-gradient(125deg, var(--hero-base), light-dark(#e4ebf8, var(--hero-midpoint)) 62%, light-dark(#dae8f8, var(--hero-glow)));
 }
 .events-hero .eyebrow {
   color: var(--green);
@@ -18,7 +18,7 @@
 .events-hero > p:last-child {
   max-width: 620px;
   margin: 0;
-  color: #52617a;
+  color: var(--hero-muted);
   line-height: 1.85;
 }
 .events-content {
@@ -38,7 +38,7 @@
   padding: 5px;
   border: 1px solid var(--line);
   border-radius: 13px;
-  background: white;
+  background: var(--surface);
 }
 .event-filter button {
   min-width: 92px;
@@ -51,10 +51,10 @@
   font-weight: 700;
 }
 .event-filter button:hover {
-  background: #f2f5fc;
+  background: light-dark(#f2f5fc, var(--selected-surface));
 }
 .event-filter button.active {
   color: var(--green);
-  background: #edf1fb;
+  background: var(--date-start);
   box-shadow: inset 0 0 0 1px rgba(51, 78, 172, 0.1);
 }
