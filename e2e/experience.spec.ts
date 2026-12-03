@@ -24,8 +24,21 @@ test("表示テーマは端末設定に追従し、手動選択は会員・管�
 }, testInfo) => {
   test.slow();
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-  await page.goto("/login");
+  const scripts = /\/_next\/static\/.*\.js(?:\?|$)/;
+  const { promise: scriptsReady, resolve: allowScripts } = Promise.withResolvers<void>();
+  await page.route(scripts, async (route) => {
+    await scriptsReady;
+    await route.continue();
+  });
   const picker = page.getByRole("combobox", { name: "表示テーマ" });
+  try {
+    await page.goto("/login", { waitUntil: "commit" });
+    await expect(picker).toBeDisabled();
+  } finally {
+    allowScripts();
+  }
+  await expect(picker).toBeEnabled();
+  await page.unroute(scripts);
   const loginPanel = page.locator(".auth-panel");
   await expect(picker).toHaveValue("system");
   await expect(loginPanel).toHaveCSS("background-color", "rgb(27, 36, 51)");

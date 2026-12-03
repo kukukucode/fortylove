@@ -6,7 +6,9 @@ import { useSyncExternalStore } from "react";
 const storageKey = "fortylove.theme";
 const themeChange = "fortylove:theme-change";
 
-function getPreference() {
+type ThemePreference = "system" | "light" | "dark";
+
+function getPreference(): ThemePreference {
   const value = document.documentElement.dataset.theme;
   return value === "light" || value === "dark" ? value : "system";
 }
@@ -44,15 +46,24 @@ function setPreference(value: string) {
   window.dispatchEvent(new Event(themeChange));
 }
 
-const serverPreference = () => "system" as const;
+const serverPreference = () => null;
 
 export function ThemePicker() {
-  const preference = useSyncExternalStore(subscribe, getPreference, serverPreference);
+  const preference = useSyncExternalStore<ThemePreference | null>(
+    subscribe,
+    getPreference,
+    serverPreference,
+  );
 
   return (
     <label className="theme-picker">
       <SunMoon className="theme-picker-icon" aria-hidden="true" />
-      <select aria-label="表示テーマ" value={preference} onChange={(e) => setPreference(e.target.value)}>
+      <select
+        aria-label="表示テーマ"
+        disabled={preference === null}
+        value={preference ?? "system"}
+        onChange={(e) => setPreference(e.target.value)}
+      >
         <option value="system">システム</option>
         <option value="light">ライト</option>
         <option value="dark">ダーク</option>
