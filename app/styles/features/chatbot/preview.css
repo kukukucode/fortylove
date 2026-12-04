@@ -140,6 +140,15 @@
   line-height: 1.7;
   white-space: pre-wrap;
 }
+.chatbot-pending {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+.chatbot-pending .loading-dots {
+  flex: none;
+}
 .chat-message small {
   display: block;
   margin-top: 7px;

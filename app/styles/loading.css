@@ -22,7 +22,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--primary-fill);
+  background: var(--green);
   animation: loading-dot 1.05s ease-in-out infinite;
 }
 .loading-dots i:nth-child(2) {
@@ -30,6 +30,11 @@
 }
 .loading-dots i:nth-child(3) {
   animation-delay: 0.28s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-dots i {
+    animation: none;
+  }
 }
 .skeleton {
   height: 100px;
