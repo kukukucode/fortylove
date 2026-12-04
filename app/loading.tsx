@@ -1,3 +1,5 @@
+import { LoadingDots } from "@/components/loading-dots";
+
 export default function Loading() {
   return (
     <section
@@ -8,11 +10,7 @@ export default function Loading() {
     >
       <p className="loading-copy">
         読み込み中
-        <span className="loading-dots" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
+        <LoadingDots />
       </p>
       <div className="skeleton heading" />
       <div className="skeleton" />

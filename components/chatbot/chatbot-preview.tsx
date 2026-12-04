@@ -2,6 +2,7 @@
 
 import { type FormEvent, useId, useLayoutEffect } from "react";
 import { Bot, Send, ShieldCheck, X } from "lucide-react";
+import { LoadingDots } from "@/components/loading-dots";
 import { ChatbotMessageView } from "./chatbot-message";
 import type { ChatbotMode } from "./types";
 import { useChatbotConversation } from "./use-chatbot-conversation";
@@ -112,7 +113,10 @@ export function ChatbotPreview({ mode = "preview", onClose, active = true }: Cha
         ))}
         {conversation.sending && (
           <div className="chat-message bot">
-            <p>回答を確認しています…</p>
+            <p className="chatbot-pending">
+              <LoadingDots />
+              <span>回答を確認しています…</span>
+            </p>
           </div>
         )}
       </div>

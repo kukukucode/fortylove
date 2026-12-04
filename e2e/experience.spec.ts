@@ -82,8 +82,11 @@ test("表示テーマは端末設定に追従し、手動選択は会員・管�
 });
 
 test("super_adminの常設チャットで選択肢・追従・入力消去・会話保持", async ({ page }, testInfo) => {
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+  const { promise: answerReady, resolve: releaseAnswer } = Promise.withResolvers<void>();
   await page.route("**/api/chatbot/preview", async (route) => {
     const body = route.request().postDataJSON();
+    if (!body.choiceId) await answerReady;
     await route.fulfill({
       json: body.choiceId
         ? { answer: "選択された回答です。" }
@@ -113,8 +116,24 @@ test("super_adminの常設チャットで選択肢・追従・入力消去・会
   await expect.poll(async () => (await input.boundingBox())!.height).toBeLessThanOrEqual(100);
   await input.fill("質問です");
   await expect(input).toHaveCSS("height", "46px");
-  await dialog.getByRole("button", { name: "送信", exact: true }).click();
-  await expect(input).toHaveValue("");
+  const pending = dialog.locator(".chatbot-pending");
+  const dots = pending.locator(".loading-dots i");
+  try {
+    await dialog.getByRole("button", { name: "送信", exact: true }).click();
+    await expect(input).toHaveValue("");
+    await expect(pending).toHaveText("回答を確認しています…");
+    await expect(dots).toHaveCount(3);
+    await expect(dots.first()).toHaveCSS("animation-name", "loading-dot");
+    await expect(dots.first()).toHaveCSS("background-color", "rgb(51, 78, 172)");
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await expect(pending).toBeVisible();
+    await expect(dots.first()).toHaveCSS("animation-name", "none");
+    await expect(dots.first()).toHaveCSS("background-color", "rgb(168, 188, 255)");
+  } finally {
+    releaseAnswer();
+  }
+  await expect(pending).toHaveCount(0);
+  await page.emulateMedia({ colorScheme: null, reducedMotion: null });
   const choice = dialog.getByRole("button", { name: /非常に長い候補/ });
   await expect(choice).toBeVisible();
   const other = dialog.getByRole("button", { name: /4.*その他/ });
