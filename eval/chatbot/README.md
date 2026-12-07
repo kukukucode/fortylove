@@ -40,6 +40,12 @@ npx vitest run eval/chatbot/retrieval-eval.test.ts
 ## ファイル
 
 - `corpus.ts` — 評価用コーパス（出典つき）
-- `golden.ts` — 想定質問 → 期待エントリのゴールデンセット（正例20件・負例4件）
-- `metrics.ts` — Recall@k / MRR / 負例正答率の計算
-- `retrieval-eval.test.ts` — ゲート本体（しきい値と実測サマリ出力）
+- `golden.ts` — 想定質問 → 期待エントリのゴールデンセット（正例20件・負例4件）。
+  別情報のエントリは正解に混ぜず（例：入会費と年会費）、回答を持たない
+  紛らわしいエントリは `forbidden`、料金・参加条件・会場などの重要ケースは
+  `critical` として印を付ける
+- `metrics.ts` — Recall@k / MRR / 負例正答率 / forbidden 違反の計算。
+  正例・負例が最低件数に満たないケース集合はエラーにする
+- `metrics.test.ts` — `metrics.ts` 自体の単体テスト（スタブ順位で計算だけを検証）
+- `retrieval-eval.test.ts` — ゲート本体（平均指標のしきい値、forbidden 違反0件、
+  重要ケース個別の順位条件、実測サマリ出力）
