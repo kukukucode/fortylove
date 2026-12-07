@@ -18,7 +18,8 @@
     "test:quality": "node scripts/quality/quality-stack.mjs",
     "test:quality:setup": "node scripts/quality/setup-db.mjs",
     "test:restore": "node scripts/quality/restore-drill.mjs",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "eval:chatbot": "vitest run eval/chatbot/retrieval-eval.test.ts"
   },
   "dependencies": {
     "@sentry/nextjs": "^11.18.0",
