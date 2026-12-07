@@ -22,10 +22,10 @@
     "eval:chatbot": "vitest run eval/chatbot/retrieval-eval.test.ts"
   },
   "dependencies": {
-    "@sentry/nextjs": "^11.18.0",
-    "@supabase/supabase-js": "^2.119.2",
+    "@sentry/nextjs": "^11.23.0",
+    "@supabase/supabase-js": "^2.120.0",
     "bcryptjs": "^3.0.2",
-    "lucide-react": "^1.80.0",
+    "lucide-react": "^1.87.0",
     "next": "15.5.28",
     "pdfjs-dist": "5.4.296",
     "react": "^19.3.1",
