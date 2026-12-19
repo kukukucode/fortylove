@@ -86,7 +86,7 @@ jobs:
       - if: steps.changes.outputs.database == 'true'
         uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: '>=22.24.0 <23'
       - if: steps.changes.outputs.database == 'true'
         run: node scripts/quality/apply-schema-tail.mjs
       - if: steps.changes.outputs.database == 'true'
@@ -168,7 +168,7 @@ jobs:
           version: 11.19.0
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: '>=22.24.0 <23'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
