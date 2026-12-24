@@ -129,9 +129,22 @@ export async function updateFaq(formData: FormData) {
   }, "/admin/faqs?error=update");
   const { faq_id: faqId, ...faqInput } = input;
   const client = db();
+  // Re-embedding is an external API call; skip it when the text is unchanged
+  // and an embedding already exists (metadata-only edits keep the vector).
+  const { data: existing } = await client
+    .from("faqs")
+    .select("question,answer,embedding")
+    .eq("id", faqId)
+    .maybeSingle();
+  const textUnchanged =
+    existing?.question === faqInput.question &&
+    existing?.answer === faqInput.answer &&
+    existing?.embedding != null;
   const { error } = await client.from("faqs").update({
     ...faqInput,
-    embedding: await faqEmbedding(faqInput.question, faqInput.answer),
+    ...(textUnchanged
+      ? {}
+      : { embedding: await faqEmbedding(faqInput.question, faqInput.answer) }),
     updated_at: new Date().toISOString(),
   }).eq("id", faqId);
   if (error) redirect("/admin/faqs?error=update");
