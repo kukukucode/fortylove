@@ -23,29 +23,41 @@ async function hasPdfHeader(stream: ReadableStream<Uint8Array>) {
   }
 }
 
-async function ensureEventDocumentBucket() {
-  const client = db();
+const eventDocumentBucketOptions = {
+  public: false,
+  fileSizeLimit: EVENT_DOCUMENT_MAX_BYTES,
+  allowedMimeTypes: ["application/pdf"],
+};
+
+async function ensureEventDocumentBucket(client: ReturnType<typeof db>) {
   const { data: bucket } = await client.storage.getBucket(EVENT_DOCUMENT_BUCKET);
   if (!bucket) {
-    const { error } = await client.storage.createBucket(EVENT_DOCUMENT_BUCKET, {
-      public: false,
-      fileSizeLimit: EVENT_DOCUMENT_MAX_BYTES,
-      allowedMimeTypes: ["application/pdf"],
-    });
+    const { error } = await client.storage.createBucket(
+      EVENT_DOCUMENT_BUCKET,
+      eventDocumentBucketOptions,
+    );
     return !error;
   }
-  const { error } = await client.storage.updateBucket(EVENT_DOCUMENT_BUCKET, {
-    public: false,
-    fileSizeLimit: EVENT_DOCUMENT_MAX_BYTES,
-    allowedMimeTypes: ["application/pdf"],
-  });
+  // Re-applying identical settings on every upload is a wasted round trip;
+  // only update when the stored configuration actually differs.
+  const alreadyConfigured =
+    bucket.public === false &&
+    bucket.file_size_limit === EVENT_DOCUMENT_MAX_BYTES &&
+    bucket.allowed_mime_types?.length === 1 &&
+    bucket.allowed_mime_types[0] === "application/pdf";
+  if (alreadyConfigured) return true;
+  const { error } = await client.storage.updateBucket(
+    EVENT_DOCUMENT_BUCKET,
+    eventDocumentBucketOptions,
+  );
   return !error;
 }
 
 export async function createEventDocumentUpload(actorId: string) {
-  if (!await ensureEventDocumentBucket()) return null;
+  const client = db();
+  if (!await ensureEventDocumentBucket(client)) return null;
   const path = `uploads/${actorId}/${crypto.randomUUID()}.pdf`;
-  const { data, error } = await db().storage.from(EVENT_DOCUMENT_BUCKET).createSignedUploadUrl(path);
+  const { data, error } = await client.storage.from(EVENT_DOCUMENT_BUCKET).createSignedUploadUrl(path);
   if (error || !data) return null;
   return { path, signedUrl: data.signedUrl };
 }
@@ -101,21 +113,30 @@ export async function cleanupStaleEventDocumentUploads(now = new Date()) {
   const stalePaths: string[] = [];
   let errors = 0;
   const cutoff = now.getTime() - STAGING_TTL_MS;
-  for (const folder of actorFolders ?? []) {
-    if (!folder.name || folder.id) continue;
-    const { data: files, error } = await bucket.list(`uploads/${folder.name}`, { limit: 1000 });
-    if (error) {
-      errors += 1;
-      continue;
-    }
-    for (const file of files ?? []) {
-      const timestamp = file.created_at ?? file.updated_at;
-      const stagingPath = `uploads/${folder.name}/${file.name}`;
-      const uploadedAt = timestamp ? new Date(timestamp).getTime() : Number.NaN;
-      if (!isOwnedEventDocumentUploadPath(stagingPath, folder.name)
-        || !Number.isFinite(uploadedAt)
-        || uploadedAt > cutoff) continue;
-      stalePaths.push(stagingPath);
+  const folders = (actorFolders ?? []).filter((folder) => folder.name && !folder.id);
+  // List folders in bounded parallel batches instead of one round trip each,
+  // preserving folder order in the collected paths.
+  for (let index = 0; index < folders.length; index += 10) {
+    const batch = await Promise.all(
+      folders.slice(index, index + 10).map(async (folder) => {
+        const { data: files, error } = await bucket.list(`uploads/${folder.name}`, { limit: 1000 });
+        if (error) return { paths: [] as string[], failed: true };
+        const paths: string[] = [];
+        for (const file of files ?? []) {
+          const timestamp = file.created_at ?? file.updated_at;
+          const stagingPath = `uploads/${folder.name}/${file.name}`;
+          const uploadedAt = timestamp ? new Date(timestamp).getTime() : Number.NaN;
+          if (!isOwnedEventDocumentUploadPath(stagingPath, folder.name)
+            || !Number.isFinite(uploadedAt)
+            || uploadedAt > cutoff) continue;
+          paths.push(stagingPath);
+        }
+        return { paths, failed: false };
+      }),
+    );
+    for (const result of batch) {
+      if (result.failed) errors += 1;
+      stalePaths.push(...result.paths);
     }
   }
 
