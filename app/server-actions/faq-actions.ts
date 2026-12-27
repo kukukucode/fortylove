@@ -127,24 +127,21 @@ export async function updateFaq(formData: FormData) {
     faq_id: formText(formData, "faq_id"),
     ...faqFormInput(formData),
   }, "/admin/faqs?error=update");
-  const { faq_id: faqId, ...faqInput } = input;
+  const { faq_id: faqId, question, answer, ...metadata } = input;
   const client = db();
-  // Re-embedding is an external API call; skip it when the text is unchanged
-  // and an embedding already exists (metadata-only edits keep the vector).
   const { data: existing } = await client
     .from("faqs")
-    .select("question,answer,embedding")
+    .select("question,answer")
     .eq("id", faqId)
+    .not("embedding", "is", null)
     .maybeSingle();
-  const textUnchanged =
-    existing?.question === faqInput.question &&
-    existing?.answer === faqInput.answer &&
-    existing?.embedding != null;
+  // Keep text and its embedding together if another admin edits them concurrently.
+  const textUpdate = existing?.question === question && existing.answer === answer
+    ? {}
+    : { question, answer, embedding: await faqEmbedding(question, answer) };
   const { error } = await client.from("faqs").update({
-    ...faqInput,
-    ...(textUnchanged
-      ? {}
-      : { embedding: await faqEmbedding(faqInput.question, faqInput.answer) }),
+    ...metadata,
+    ...textUpdate,
     updated_at: new Date().toISOString(),
   }).eq("id", faqId);
   if (error) redirect("/admin/faqs?error=update");

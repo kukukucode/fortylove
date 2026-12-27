@@ -39,10 +39,9 @@ export async function readVenueEquipment(sourceNames: string[]): Promise<Chatbot
     .eq("source_type", "markdown")
     .eq("is_active", true)
     .in("source_name", sourceNames);
-  // The query above already restricts category; requireCandidates still
-  // re-checks publication and source scope as a guard.
   return requireCandidates(
-    data?.map((record) => ({ ...record, source_kind: "markdown" })),
+    data?.filter((record) => record.category === venueEquipmentCategory)
+      .map((record) => ({ ...record, source_kind: "markdown" })),
     error,
     sourceNames,
   );
