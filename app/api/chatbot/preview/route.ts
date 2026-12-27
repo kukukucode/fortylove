@@ -6,14 +6,19 @@ import { canUseChatbot, chatbotSourcesForAudience, type ChatbotRole } from "@/li
 import {
   allowsGeneralAnswer,
   contextualizeQuestion,
+  decideKnowledgeResponse,
+  decideRankedKnowledgeResponse,
+  directKnowledgeAnswer,
   knowledgeSource,
   knowledgeCitation,
   mergeKnowledgeCandidates,
-  decideKnowledgeResponse,
   formatChatbotRecruitmentWording,
   isEventQuestion,
+  rankKnowledgeAnswers,
   type ChatbotKnowledge,
+  type KnowledgeDecision,
 } from "@/lib/chatbot";
+import { tokyoDateKey } from "@/lib/datetime";
 import { generateGroundedAnswer } from "@/lib/gemini-chatbot";
 import { matchChatbotTopics, normalizeChatbotLookupText } from "@/lib/chatbot-keywords";
 import {
@@ -114,12 +119,7 @@ export async function POST(request: Request) {
     );
   }
   if (role !== "super_admin") {
-    const usageDate = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Asia/Tokyo",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(new Date());
+    const usageDate = tokyoDateKey(new Date());
     const { data: consumed, error: usageError } = await client.rpc("consume_chatbot_message", {
       p_user_id: session.id,
       p_usage_date: usageDate,
@@ -226,8 +226,12 @@ export async function POST(request: Request) {
 
   // Venue records are only evidence after an explicit venue match.
   knowledge = knowledge.filter((record) => record.category !== venueEquipmentCategory);
-  let decision = decideKnowledgeResponse(question, knowledge);
-  if (decision.kind !== "direct" && await checkChatbotRateLimit(client, "embedding") === "allowed") {
+  // Rank once and check for a direct answer first; synthesis work is only
+  // needed if the embedding path below does not produce a decision.
+  const ranked = rankKnowledgeAnswers(question, knowledge).map((item) => item.record);
+  const direct = directKnowledgeAnswer(question, ranked);
+  let decision: KnowledgeDecision | null = direct ? { kind: "direct", record: direct } : null;
+  if (!decision && await checkChatbotRateLimit(client, "embedding") === "allowed") {
     try {
       // Interactive chat must not inherit the long retry policy used by bulk imports.
       // If Gemini is busy, keyword retrieval remains available immediately.
@@ -244,6 +248,7 @@ export async function POST(request: Request) {
       /* Keyword retrieval remains available when the embedding service is unavailable. */
     }
   }
+  decision ??= decideRankedKnowledgeResponse(question, ranked);
   if (decision.kind === "direct") {
     return knowledgeResponse(decision.record);
   }

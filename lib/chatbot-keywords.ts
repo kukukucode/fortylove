@@ -77,9 +77,14 @@ export function matchChatbotTopics(question: string, records: ChatbotKnowledge[]
     matchedTerms.set(record, terms);
   }
 
+  // Non-broad terms are fixed per record; compute them once instead of
+  // re-filtering the term set on every greedy coverage round below.
   const supported = records
-    .map((record) => ({ record, terms: matchedTerms.get(record) ?? new Set<string>() }))
-    .filter(({ terms }) => [...terms].some((term) => !broadTerms.has(term)));
+    .map((record) => {
+      const terms = matchedTerms.get(record) ?? new Set<string>();
+      return { record, terms, topicTerms: [...terms].filter((term) => !broadTerms.has(term)) };
+    })
+    .filter(({ topicTerms }) => topicTerms.length > 0);
 
   // Drop shorter matches to a topic while preserving other topics asked in the same question.
   const distinct = supported
@@ -92,8 +97,8 @@ export function matchChatbotTopics(question: string, records: ChatbotKnowledge[]
     // Preserve the incoming rank on ties while favoring an uncovered topic.
     let best = 0;
     let bestCoverage = -1;
-    distinct.forEach(({ terms }, index) => {
-      const coverage = [...terms].filter((term) => !broadTerms.has(term) && !covered.has(term)).length;
+    distinct.forEach(({ topicTerms }, index) => {
+      const coverage = topicTerms.filter((term) => !covered.has(term)).length;
       if (coverage > bestCoverage) {
         best = index;
         bestCoverage = coverage;

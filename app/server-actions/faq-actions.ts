@@ -127,11 +127,21 @@ export async function updateFaq(formData: FormData) {
     faq_id: formText(formData, "faq_id"),
     ...faqFormInput(formData),
   }, "/admin/faqs?error=update");
-  const { faq_id: faqId, ...faqInput } = input;
+  const { faq_id: faqId, question, answer, ...metadata } = input;
   const client = db();
+  const { data: existing } = await client
+    .from("faqs")
+    .select("question,answer")
+    .eq("id", faqId)
+    .not("embedding", "is", null)
+    .maybeSingle();
+  // Keep text and its embedding together if another admin edits them concurrently.
+  const textUpdate = existing?.question === question && existing.answer === answer
+    ? {}
+    : { question, answer, embedding: await faqEmbedding(question, answer) };
   const { error } = await client.from("faqs").update({
-    ...faqInput,
-    embedding: await faqEmbedding(faqInput.question, faqInput.answer),
+    ...metadata,
+    ...textUpdate,
     updated_at: new Date().toISOString(),
   }).eq("id", faqId);
   if (error) redirect("/admin/faqs?error=update");

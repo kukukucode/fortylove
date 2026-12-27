@@ -30,14 +30,20 @@ export default async function FaqPage({
     client.from("app_settings").select("chatbot_member_enabled").eq("id", 1).maybeSingle(),
   ]);
   const usedCategories = [...new Set((faqs ?? []).map((faq) => faq.category))];
+  const usedCategorySet = new Set(usedCategories);
+  const registeredNames = (categories ?? []).map((category) => category.name);
+  const registeredSet = new Set(registeredNames);
   const categoryNames = [
-    ...(categories ?? [])
-      .map((category) => category.name)
-      .filter((name) => usedCategories.includes(name)),
-    ...usedCategories.filter(
-      (name) => !(categories ?? []).some((category) => category.name === name),
-    ),
+    ...registeredNames.filter((name) => usedCategorySet.has(name)),
+    ...usedCategories.filter((name) => !registeredSet.has(name)),
   ];
+  // Group once instead of scanning every FAQ for each category while rendering.
+  const faqsByCategory = new Map<string, NonNullable<typeof faqs>>();
+  for (const faq of faqs ?? []) {
+    const group = faqsByCategory.get(faq.category) ?? [];
+    group.push(faq);
+    faqsByCategory.set(faq.category, group);
+  }
   return (
     <main className="member-shell faq-page">
       <MemberHeader active="faq" name={user?.name ?? session.name} avatarUrl={user?.avatar_url} />
@@ -66,14 +72,12 @@ export default async function FaqPage({
           <section className="faq-category" key={category}>
             <h2>{category}</h2>
             <div className="faq-list">
-              {faqs
-                ?.filter((faq) => faq.category === category)
-                .map((faq) => (
-                  <details className="faq-item" key={faq.id}>
-                    <summary>{faq.question}</summary>
-                    <p>{faq.answer}</p>
-                  </details>
-                ))}
+              {(faqsByCategory.get(category) ?? []).map((faq) => (
+                <details className="faq-item" key={faq.id}>
+                  <summary>{faq.question}</summary>
+                  <p>{faq.answer}</p>
+                </details>
+              ))}
             </div>
           </section>
         ))}

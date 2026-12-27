@@ -9,18 +9,21 @@ export type TokyoDateParts = {
   minute: string;
 };
 
+// Formatter construction is comparatively expensive; the options never change.
+const tokyoFormatter = new Intl.DateTimeFormat("ja-JP", {
+  timeZone: TOKYO_TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  weekday: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
 export function tokyoParts(iso: string | Date): TokyoDateParts {
   const date = iso instanceof Date ? iso : new Date(iso);
-  const parts = new Intl.DateTimeFormat("ja-JP", {
-    timeZone: TOKYO_TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(date);
+  const parts = tokyoFormatter.formatToParts(date);
   const value = Object.fromEntries(parts.map((part) => [part.type, part.value]));
   return {
     year: Number(value.year),

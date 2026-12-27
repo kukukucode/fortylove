@@ -50,8 +50,9 @@ export async function readVenueEquipment(sourceNames: string[]): Promise<Chatbot
 function requireCandidates(data: unknown, error: unknown, sourceNames: string[]): ChatbotKnowledge[] {
   // Both RPCs enforce the same scope; never substitute unrestricted reads.
   if (error || !Array.isArray(data)) throw new Error("回答資料を取得できませんでした。");
+  const allowedSources = new Set(sourceNames);
   return (data as ChatbotKnowledge[]).filter((record) => record?.is_active === true && (
     record.source_kind === "faq" ||
-    (record.source_kind === "markdown" && sourceNames.includes(record.source_name ?? ""))
+    (record.source_kind === "markdown" && allowedSources.has(record.source_name ?? ""))
   ));
 }
