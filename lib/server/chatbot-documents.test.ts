@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ session: vi.fn(), single: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ getSession: mocks.session }));
 vi.mock("@/lib/db", () => ({
-  db: () => ({ from: () => ({ select: () => ({ eq: () => ({ single: mocks.single }) }) }) }),
+  db: () => ({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: mocks.single }) }) }) }),
 }));
 import { documentActor, parseDocument, summarizeChanges } from "./chatbot-documents";
 beforeEach(() => {

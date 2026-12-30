@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { createHash } from "node:crypto";
 const mocks = vi.hoisted(() => ({
   session: vi.fn(),
-  single: vi.fn(),
+  readUser: vi.fn(),
   maybeSingle: vi.fn(),
   rpc: vi.fn(),
   embed: vi.fn(),
@@ -10,9 +10,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/auth", () => ({ getSession: mocks.session }));
 vi.mock("@/lib/db", () => ({
   db: () => ({
-    from: () => ({ select: () => ({ eq: () => ({
-      single: mocks.single,
-      maybeSingle: mocks.maybeSingle,
+    from: (table: string) => ({ select: () => ({ eq: () => ({
+      maybeSingle: table === "users" ? mocks.readUser : mocks.maybeSingle,
     }) }) }),
     rpc: mocks.rpc,
   }),
@@ -25,7 +24,7 @@ import { POST } from "./route";
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.session.mockResolvedValue({ id: "owner" });
-  mocks.single.mockResolvedValue({ data: { role: "super_admin" } });
+  mocks.readUser.mockResolvedValue({ data: { role: "super_admin" } });
   mocks.maybeSingle.mockResolvedValue({ data: null });
   mocks.rpc.mockResolvedValue({ data: 1, error: null });
   mocks.embed.mockImplementation(async (texts: string[]) => texts.map(() => Array(768).fill(0.1)));
@@ -65,7 +64,7 @@ it("未認証・admin・別originでは取り込まない", async () => {
   mocks.session.mockResolvedValue(null);
   expect((await POST(await request([file()]))).status).toBe(403);
   mocks.session.mockResolvedValue({ id: "admin" });
-  mocks.single.mockResolvedValue({ data: { role: "admin" } });
+  mocks.readUser.mockResolvedValue({ data: { role: "admin" } });
   expect((await POST(await request([file()]))).status).toBe(403);
   expect((await POST(await request([file()], "http://elsewhere"))).status).toBe(403);
   expect(mocks.rpc).not.toHaveBeenCalled();

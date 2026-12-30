@@ -29,10 +29,11 @@ beforeEach(() => {
     from: (table: string) => ({
       select: () => ({
         eq: () => ({
-          single: async () => ({ data: { role: "member" } }),
           maybeSingle: async () => ({
             data:
-              table === "app_settings"
+              table === "users"
+                ? { role: "member" }
+                : table === "app_settings"
                 ? {
                     chatbot_member_enabled: true,
                     chatbot_member_sources: ["member.md"],

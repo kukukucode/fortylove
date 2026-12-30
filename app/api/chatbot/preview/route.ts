@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { withAuthUnavailable } from "@/lib/server/auth-lookup";
 import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -75,7 +76,7 @@ function knowledgeUnavailable() {
   );
 }
 
-export async function POST(request: Request) {
+export const POST = withAuthUnavailable(async (request: Request) => {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "ログインが必要です。" }, { status: 401 });
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "許可されていません。" }, { status: 403 });
@@ -289,4 +290,4 @@ export async function POST(request: Request) {
     offerEscalation: hasCandidates ? undefined : true,
     generalTicket,
   });
-}
+});

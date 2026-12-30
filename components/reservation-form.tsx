@@ -5,12 +5,20 @@ import { useRouter } from "next/navigation";
 import type { ReservationResult } from "@/app/server-actions/member-actions";
 import { ConfirmationDialog } from "./confirmation-dialog";
 
-const errorMessage = (error: ReservationResult["error"]) =>
-  error === "full"
-    ? "申し訳ございません。定員がいっぱいになりました。"
-    : error === "cancel-deadline"
-      ? "開始2時間前を過ぎた予定は、画面からキャンセルできません。"
-      : "予約を更新できませんでした。もう一度お試しください。";
+type ReservationError = ReservationResult["error"] | "unavailable";
+
+function errorMessage(error: ReservationError) {
+  switch (error) {
+    case "unavailable":
+      return "一時的に予約を更新できません。時間をおいてお試しください。";
+    case "full":
+      return "申し訳ございません。定員がいっぱいになりました。";
+    case "cancel-deadline":
+      return "開始2時間前を過ぎた予定は、画面からキャンセルできません。";
+    default:
+      return "予約を更新できませんでした。もう一度お試しください。";
+  }
+}
 
 export function ReservationForm({
   eventId,
@@ -28,7 +36,7 @@ export function ReservationForm({
   const [pending, setPending] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [isBooked, setIsBooked] = useState(booked);
-  const [error, setError] = useState<ReservationResult["error"]>();
+  const [error, setError] = useState<ReservationError>();
   useEffect(() => setReady(true), []);
   useEffect(() => setIsBooked(booked), [booked]);
   function requestConfirmation(event: FormEvent<HTMLFormElement>) {
@@ -44,6 +52,10 @@ export function ReservationForm({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ eventId, operation: isBooked ? "cancel" : "reserve" }),
       });
+      if (response.status === 503) {
+        setError("unavailable");
+        return;
+      }
       const result = (await response.json()) as ReservationResult;
       if (!response.ok || result.error) setError(result.error ?? "reservation");
       else {

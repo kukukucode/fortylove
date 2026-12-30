@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
 import type { SessionUser } from "./types";
 import { db } from "./db";
+import { readAuthLookup } from "./server/auth-lookup";
 
 const COOKIE = "courtside_session";
 const SESSION_MAX_AGE_SECONDS = 30 * 86400;
@@ -31,12 +32,13 @@ function decode(token?: string): SessionPayload | null {
 export async function getSession() {
   const session = decode((await cookies()).get(COOKIE)?.value);
   if (!session || !Number.isInteger(session.session_version)) return null;
-  const { data: user, error } = await db()
-    .from("users")
-    .select("id,name,role,session_version,created_at")
-    .eq("id", session.id)
-    .maybeSingle();
-  if (error || !user || user.session_version !== session.session_version) return null;
+  const user = await readAuthLookup<SessionAccount>("session", () =>
+    db().from("users")
+      .select("id,name,role,session_version,created_at")
+      .eq("id", session.id)
+      .maybeSingle(),
+  );
+  if (!user || user.session_version !== session.session_version) return null;
   if (session.created_at === undefined) {
     // Older cookies carried only an expiry. Recover the issue time to reject cookies
     // from before a deleted user ID was restored as a new account row.
@@ -45,7 +47,7 @@ export async function getSession() {
   } else if (user.created_at !== session.created_at) {
     return null;
   }
-  return user as SessionAccount;
+  return user;
 }
 
 export async function setSession({ id, name, role, session_version, created_at }: SessionAccount) {

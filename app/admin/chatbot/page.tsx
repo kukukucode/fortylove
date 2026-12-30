@@ -4,7 +4,6 @@ import { DocumentHistory } from "@/components/chatbot/document-history";
 import { DeleteChatbotSourceForm } from "@/components/chatbot/delete-source-form";
 import { AccessSwitch } from "@/components/access-switch";
 import { Bot, Database, FileText, Mail, ShieldCheck, Sparkles, UsersRound } from "lucide-react";
-import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import {
   updateChatbotAudienceAccess,
@@ -12,7 +11,7 @@ import {
   updateChatbotEscalationEmail,
 } from "@/app/server-actions/chatbot-actions";
 import { ChatbotPreview } from "@/components/chatbot-preview";
-import { getSession } from "@/lib/auth";
+import { requireSuperAdmin } from "@/lib/server/action-context";
 import { db } from "@/lib/db";
 import { isMissingColumnError } from "@/lib/supabase-errors";
 
@@ -37,15 +36,8 @@ export default async function ChatbotAdmin({
     error?: string;
   }>;
 }) {
-  const session = await getSession();
-  if (!session) redirect("/login");
+  await requireSuperAdmin();
   const client = db();
-  const { data: currentUser } = await client
-    .from("users")
-    .select("role")
-    .eq("id", session.id)
-    .single();
-  if (currentUser?.role !== "super_admin") redirect("/admin");
 
   const [
     { data: knowledgeData, error: knowledgeError },

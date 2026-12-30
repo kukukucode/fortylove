@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { AuthUnavailableError } from "@/lib/server/auth-lookup";
 
 const mocks = vi.hoisted(() => ({ getSession: vi.fn(), rpc: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ getSession: mocks.getSession }));
@@ -31,6 +32,17 @@ describe("reservation role boundary", () => {
   it("does not allow regular admins to reserve events", async () => {
     mocks.getSession.mockResolvedValue({ id: "admin-id", role: "admin" });
     expect((await POST(request())).status).toBe(401);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("returns a temporary failure and never writes a reservation during a session lookup outage", async () => {
+    mocks.getSession.mockRejectedValue(new AuthUnavailableError());
+    const response = await POST(request());
+    expect(response.status).toBe(503);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.json()).toEqual({
+      error: "一時的に認証を確認できません。時間をおいてお試しください。",
+    });
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { readCurrentUser } from "./auth-lookup";
 
 export async function requireSession() {
   const session = await getSession();
@@ -22,7 +22,7 @@ export async function requireParticipant() {
 
 export async function requireAdmin() {
   const session = await requireSession();
-  const { data: user } = await db().from("users").select("id,name,role").eq("id", session.id).single();
+  const user = await readCurrentUser(session.id);
   if (!user || (user.role !== "admin" && user.role !== "super_admin")) redirect("/login");
   return user;
 }

@@ -1,5 +1,4 @@
-import { redirect } from "next/navigation";
-import { getSession } from "@/lib/auth";
+import { requireSuperAdmin } from "@/lib/server/action-context";
 import { db } from "@/lib/db";
 import { updateUserRole } from "@/app/actions";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
@@ -13,14 +12,7 @@ export default async function Administrators({
 }: {
   searchParams: Promise<{ role_updated?: string; error?: string }>;
 }) {
-  const session = await getSession();
-  if (!session) redirect("/login");
-  const { data: currentUser } = await db()
-    .from("users")
-    .select("role")
-    .eq("id", session.id)
-    .single();
-  if (currentUser?.role !== "super_admin") redirect("/admin");
+  const session = await requireSuperAdmin();
   const { role_updated, error } = await searchParams;
   const { data: users } = await db()
     .from("users")

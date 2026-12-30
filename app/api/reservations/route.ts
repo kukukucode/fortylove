@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withAuthUnavailable } from "@/lib/server/auth-lookup";
 import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { uuidSchema } from "@/lib/input-validation";
 
 type ReservationOperation = "reserve" | "cancel";
 
-export async function POST(request: NextRequest) {
+export const POST = withAuthUnavailable(async (request: NextRequest) => {
   const origin = request.headers.get("origin");
   try {
     if (origin && new URL(origin).host !== request.headers.get("host")) {
@@ -38,4 +39,4 @@ export async function POST(request: NextRequest) {
     : result.data === "cancelled";
   if (!accepted) return NextResponse.json({ error: "reservation" }, { status: 409 });
   return NextResponse.json({ ok: true });
-}
+});

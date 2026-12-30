@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { withAuthUnavailable } from "@/lib/server/auth-lookup";
 import { db } from "@/lib/db";
 import {
   documentActor,
@@ -7,7 +8,7 @@ import {
   summarizeChanges,
 } from "@/lib/server/chatbot-documents";
 
-export async function POST(request: Request) {
+export const POST = withAuthUnavailable(async (request: Request) => {
   if (!(await documentActor(request)))
     return NextResponse.json({ error: "許可されていません。" }, { status: 403 });
   let files: File[];
@@ -65,4 +66,4 @@ export async function POST(request: Request) {
     }
   }
   return NextResponse.json({ entries }, { headers: { "Cache-Control": "no-store" } });
-}
+});

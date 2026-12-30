@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { documentActor } from "@/lib/server/chatbot-documents";
+import { withAuthUnavailable } from "@/lib/server/auth-lookup";
 
-export async function GET(request: Request) {
+export const GET = withAuthUnavailable(async (request: Request) => {
   if (!(await documentActor(request, false)))
     return NextResponse.json({ error: "許可されていません。" }, { status: 403 });
   const params = new URL(request.url).searchParams;
@@ -65,9 +66,9 @@ export async function GET(request: Request) {
     { versions, activeVersion: document.active_version },
     { headers: { "Cache-Control": "no-store" } },
   );
-}
+});
 
-export async function POST(request: Request) {
+export const POST = withAuthUnavailable(async (request: Request) => {
   const actor = await documentActor(request);
   if (!actor) return NextResponse.json({ error: "許可されていません。" }, { status: 403 });
   const input = z
@@ -88,4 +89,4 @@ export async function POST(request: Request) {
       { status: 409 },
     );
   return NextResponse.json({ version: data });
-}
+});
