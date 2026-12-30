@@ -10,6 +10,7 @@ vi.mock("./db", () => ({
   }),
 }));
 import { getSession, setSession } from "./auth";
+import { AuthUnavailableError } from "./server/auth-lookup";
 
 const originalAccount = {
   id: "member",
@@ -29,8 +30,31 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.useRealTimers();
+});
+
+it("Cookieがない場合は照会せず、照会先に会員がいない場合も未認証として扱う", async () => {
+  await expect(getSession()).resolves.toBeNull();
+  expect(readAccount).not.toHaveBeenCalled();
+
+  await setSession(originalAccount);
+  cookies.get.mockReturnValue({ value: cookies.set.mock.calls[0][1] });
+  readAccount.mockResolvedValue({ data: null, error: null });
+  await expect(getSession()).resolves.toBeNull();
+});
+
+it.each(["returned", "thrown"])("DB照会の障害を未認証と区別する (%s)", async (kind) => {
+  await setSession(originalAccount);
+  cookies.get.mockReturnValue({ value: cookies.set.mock.calls[0][1] });
+  const privateError = new Error("private test data");
+  if (kind === "returned") readAccount.mockResolvedValue({ data: null, error: privateError });
+  else readAccount.mockRejectedValue(privateError);
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+  await expect(getSession()).rejects.toBeInstanceOf(AuthUnavailableError);
+  expect(log.mock.calls).toEqual([["Authentication database lookup failed", { operation: "session" }]]);
 });
 
 it("復旧した会員は同じIDとバージョンでも退会前のセッションに戻らない", async () => {

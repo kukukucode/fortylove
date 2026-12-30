@@ -1,8 +1,7 @@
-import { redirect } from "next/navigation";
+import { requireSuperAdmin } from "@/lib/server/action-context";
 import { deleteWithdrawalRecords, restoreWithdrawalAccount } from "@/app/actions";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { SelectAllCheckbox } from "@/components/select-all-checkbox";
-import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { visibleDepartment } from "@/lib/profile";
 
@@ -13,14 +12,7 @@ export default async function Withdrawals({
 }: {
   searchParams: Promise<{ deleted?: string; restored?: string; error?: string }>;
 }) {
-  const session = await getSession();
-  if (!session) redirect("/login");
-  const { data: currentUser } = await db()
-    .from("users")
-    .select("role")
-    .eq("id", session.id)
-    .single();
-  if (currentUser?.role !== "super_admin") redirect("/admin");
+  await requireSuperAdmin();
   const { deleted, restored, error } = await searchParams;
   const { data } = await db()
     .from("membership_withdrawals")

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readCurrentUser, withAuthUnavailable } from "@/lib/server/auth-lookup";
 import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { sendChatbotEscalationEmail } from "@/lib/chatbot-escalation-email";
@@ -10,12 +11,12 @@ import { isSameOriginRequest } from "@/lib/server/request-origin";
 
 const requestSchema = z.object({ question: z.string().trim().min(1).max(500) });
 
-export async function POST(request: Request) {
+export const POST = withAuthUnavailable(async (request: Request) => {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "ログインが必要です。" }, { status: 401 });
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "許可されていません。" }, { status: 403 });
   const client = db();
-  const { data: user } = await client.from("users").select("name,role").eq("id", session.id).single();
+  const user = await readCurrentUser(session.id);
   if (!user) return NextResponse.json({ error: "利用できません。" }, { status: 403 });
 
   const input = requestSchema.safeParse(await request.json().catch(() => null));
@@ -51,4 +52,4 @@ export async function POST(request: Request) {
         ? "対応待ちへ登録しました。メール送信設定が未完了です。"
         : "対応待ちへ登録しましたが、メール送信に失敗しました。";
   return NextResponse.json({ message, id: data.id, emailResult });
-}
+});

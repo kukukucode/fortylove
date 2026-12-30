@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { withAuthUnavailable } from "@/lib/server/auth-lookup";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { EMBEDDING_MODEL, embedTexts } from "@/lib/embeddings";
@@ -6,7 +7,7 @@ import { documentActor, documentFiles, parseDocument } from "@/lib/server/chatbo
 
 export const maxDuration = 300;
 
-export async function POST(request: Request) {
+export const POST = withAuthUnavailable(async (request: Request) => {
   const session = await documentActor(request);
   if (!session) return NextResponse.json({ error: "許可されていません。" }, { status: 403 });
   const client = db();
@@ -137,4 +138,4 @@ export async function POST(request: Request) {
   return new Response(stream, {
     headers: { "Content-Type": "application/x-ndjson", "Cache-Control": "no-store" },
   });
-}
+});

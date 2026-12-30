@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { isSameOriginRequest } from "@/lib/server/request-origin";
+import { readCurrentUser } from "./auth-lookup";
 import {
   MARKDOWN_MAX_RECORDS,
   parseMarkdownKnowledge,
@@ -12,8 +12,8 @@ export async function documentActor(request: Request, mutation = true) {
   if (mutation && !isSameOriginRequest(request)) return null;
   const session = await getSession();
   if (!session) return null;
-  const { data, error } = await db().from("users").select("role").eq("id", session.id).single();
-  return !error && data?.role === "super_admin" ? session : null;
+  const user = await readCurrentUser(session.id);
+  return user?.role === "super_admin" ? session : null;
 }
 
 export async function documentFiles(request: Request) {

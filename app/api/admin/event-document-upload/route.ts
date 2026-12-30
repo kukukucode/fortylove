@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
+import { readCurrentUser, withAuthUnavailable } from "@/lib/server/auth-lookup";
 import { z } from "zod";
 import { getSession } from "@/lib/auth";
-import { db } from "@/lib/db";
 import { EVENT_DOCUMENT_MAX_BYTES, isValidEventDocumentName, validateEventDocumentFile } from "@/lib/event-document-policy";
 import { createEventDocumentUpload } from "@/lib/server/event-documents";
 import { isSameOriginRequest } from "@/lib/server/request-origin";
@@ -12,12 +12,11 @@ const requestSchema = z.object({
   fileType: z.literal("application/pdf"),
 });
 
-export async function POST(request: Request) {
+export const POST = withAuthUnavailable(async (request: Request) => {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  const client = db();
-  const { data: user } = await client.from("users").select("role").eq("id", session.id).maybeSingle();
+  const user = await readCurrentUser(session.id);
   if (!user || !["admin", "super_admin"].includes(user.role)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
@@ -34,4 +33,4 @@ export async function POST(request: Request) {
   const result = await createEventDocumentUpload(session.id);
   if (!result) return NextResponse.json({ error: "Upload preparation failed" }, { status: 500 });
   return NextResponse.json(result);
-}
+});

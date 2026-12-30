@@ -3,11 +3,12 @@ import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { isSameOriginRequest } from "@/lib/server/request-origin";
+import { withAuthUnavailable } from "@/lib/server/auth-lookup";
 
 const searchInput = z.object({ query: z.string().trim().min(1).max(100) });
 const searchColumns = ["name", "university", "faculty", "department", "instagram_id"];
 
-export async function POST(request: Request) {
+export const POST = withAuthUnavailable(async (request: Request) => {
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const user = await getSession();
   if (user?.role !== "admin" && user?.role !== "super_admin")
@@ -34,4 +35,4 @@ export async function POST(request: Request) {
     .limit(8);
   if (error) return NextResponse.json({ error: "Search unavailable" }, { status: 503 });
   return NextResponse.json({ candidates: data }, { headers: { "Cache-Control": "no-store" } });
-}
+});

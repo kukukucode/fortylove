@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
@@ -14,13 +14,14 @@ vi.mock("@/lib/db", () => ({
   db: () => ({
     from: () => ({
       select: () => ({
-        eq: () => ({ single: mocks.single }),
+        eq: () => ({ maybeSingle: mocks.single }),
       }),
     }),
   }),
 }));
 
 import { requireAdmin, requireMember, requireParticipant, requireSession, requireSuperAdmin } from "./action-context";
+import { AuthUnavailableError } from "./auth-lookup";
 
 const session = { id: "550e8400-e29b-41d4-a716-446655440000" };
 
@@ -30,6 +31,8 @@ describe("Server Action authorization boundary", () => {
     mocks.single.mockReset();
     mocks.redirect.mockClear();
   });
+
+  afterEach(() => vi.restoreAllMocks());
 
   it("rejects unauthenticated requests before database access", async () => {
     mocks.getSession.mockResolvedValue(null);
@@ -41,6 +44,23 @@ describe("Server Action authorization boundary", () => {
     mocks.getSession.mockResolvedValue(session);
     await expect(requireSession()).resolves.toEqual(session);
     expect(mocks.single).not.toHaveBeenCalled();
+  });
+
+  it("propagates a session outage without redirecting or checking the role", async () => {
+    mocks.getSession.mockRejectedValue(new AuthUnavailableError());
+    await expect(requireAdmin()).rejects.toBeInstanceOf(AuthUnavailableError);
+    expect(mocks.redirect).not.toHaveBeenCalled();
+    expect(mocks.single).not.toHaveBeenCalled();
+  });
+
+  it("fails closed on a role lookup outage without redirecting or logging private data", async () => {
+    mocks.getSession.mockResolvedValue({ ...session, role: "admin" });
+    mocks.single.mockResolvedValue({ data: null, error: { message: "private test data" } });
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await expect(requireAdmin()).rejects.toBeInstanceOf(AuthUnavailableError);
+    expect(mocks.redirect).not.toHaveBeenCalled();
+    expect(log.mock.calls).toEqual([["Authentication database lookup failed", { operation: "role" }]]);
   });
 
   it("rejects a member at the shared admin action boundary", async () => {

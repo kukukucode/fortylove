@@ -1,18 +1,12 @@
-import { redirect } from "next/navigation";
-import { getSession } from "@/lib/auth";
 import { AdminNav } from "@/components/admin-nav";
 import { ChatbotWidget } from "@/components/chatbot-widget";
 import { ThemePicker } from "@/components/theme-picker";
 import { db } from "@/lib/db";
+import { requireAdmin } from "@/lib/server/action-context";
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const session = await getSession();
-  if (!session) redirect("/login");
-  const client = db();
-  const [{ data: user }, { data: settings }] = await Promise.all([
-    client.from("users").select("name,role").eq("id", session.id).single(),
-    client.from("app_settings").select("chatbot_admin_enabled").eq("id", 1).maybeSingle(),
-  ]);
-  if (!user || user.role === "member") redirect("/login");
+  const user = await requireAdmin();
+  const { data: settings } = await db()
+    .from("app_settings").select("chatbot_admin_enabled").eq("id", 1).maybeSingle();
   return (
     <div className="admin-shell">
       <AdminNav role={user.role as "admin" | "super_admin"} />
